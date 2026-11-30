@@ -24,7 +24,7 @@ const cp = await cpRes.json().catch(() => ({}));
 const ptok = cp.payment_token && cp.payment_token.token;
 console.log("2. CreatePayment:", cpRes.status, ptok ? "OK" : JSON.stringify(cp));
 console.log("   Response fields:", Object.keys(cp).join(", "), cp.payment_token ? "| payment_token: " + Object.keys(cp.payment_token).join(", ") : "");
-if (ptok) console.log("   Pay page (sandbox, 50 HTG test):", `${GW}/Payment/Redirect?token=${ptok}`);
+if (ptok) console.log("   Pay page created (link not printed, this log is public)");
 
 const roRes = await fetch(`${API}/v1/RetrieveOrderPayment`, {
   method: "POST",
