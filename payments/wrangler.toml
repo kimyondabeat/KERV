@@ -1,0 +1,19 @@
+name = "kerv-pay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+MONCASH_MODE = "sandbox"          # change to "live" when the live keys are in
+PRICE_HTG = "3800"                # KERV price in gourdes (about $29) – adjust to the rate you want
+SITE_URL = "https://kimyondabeat.com"
+DOWNLOAD_URL = "https://github.com/kimyondabeat/KERV/releases/download/v1.0/KERV_v1.0_Complete.zip"
+
+# Optional: limit how often one payment can be used (create a KV namespace first)
+# [[kv_namespaces]]
+# binding = "ORDERS"
+# id = "PUT_KV_ID_HERE"
+
+# Optional: serve the zip privately from R2 instead of DOWNLOAD_URL
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "kerv-files"

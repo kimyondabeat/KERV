@@ -1,0 +1,18 @@
+name: Test MonCash sandbox
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the sandbox keys
+        env:
+          MONCASH_CLIENT_ID: ${{ secrets.MONCASH_SANDBOX_CLIENT_ID }}
+          MONCASH_CLIENT_SECRET: ${{ secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
+        run: node payments/test/sandbox-test.mjs
