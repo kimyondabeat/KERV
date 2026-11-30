@@ -16,3 +16,10 @@ jobs:
           MONCASH_CLIENT_ID: ${{ secrets.MONCASH_SANDBOX_CLIENT_ID }}
           MONCASH_CLIENT_SECRET: ${{ secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
         run: node payments/test/sandbox-test.mjs
+      - name: Check the live checkout worker
+        run: |
+          W=https://kerv-pay.kimyondabeat.workers.dev
+          echo "/pay:"; curl -s -o /dev/null -w "  HTTP %{http_code} -> %{redirect_url}\n" "$W/pay" | sed -E 's/token=[^ ]+/token=(hidden)/'
+          echo "/thank-you:"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/thank-you"
+          echo "/api/moncash/return (no transaction):"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/api/moncash/return"
+          echo "/download (bad link):"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/download?t=x.1.y"
