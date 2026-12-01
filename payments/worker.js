@@ -125,7 +125,11 @@ async function ppToken(env) {
     body: "grant_type=client_credentials",
   });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok || !j.access_token) throw new Error(`PayPal auth failed (${res.status})`);
+  if (!res.ok || !j.access_token) {
+    const id = env.PAYPAL_CLIENT_ID || "", sec = env.PAYPAL_CLIENT_SECRET || "";
+    console.error(`PayPal auth ${res.status} ${j.error || ""} mode=${env.PAYPAL_MODE} idLen=${id.length} idStart=${id.slice(0, 4)} secLen=${sec.length} ws=${/\s/.test(id + sec)}`);
+    throw new Error(`PayPal auth failed (${res.status})`);
+  }
   return j.access_token;
 }
 async function paypalStart(env) {
