@@ -1,0 +1,37 @@
+name: Package KERV (complete zip)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the installers from the v1.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p rel && cd rel
+          gh release download v1.0 -p 'KERV_v1.0_Setup.exe' -p 'KERV_v1.0_Setup_NoAdmin.exe' -p 'KERV_v1.0_Windows.zip' -p 'KERV_v1.0_Mac.pkg'
+          ls -la
+      - name: Build KERV_v1.0_Complete.zip
+        run: |
+          P=pack/KERV_v1.0
+          mkdir -p $P/Guides $P/Windows/KERV_Copy "$P/Windows/KERV_Copy/KERV app" $P/Mac
+          cp dist/README.txt $P/
+          cp dist/guides/*.png $P/Guides/
+          cp rel/KERV_v1.0_Setup.exe rel/KERV_v1.0_Setup_NoAdmin.exe $P/Windows/
+          cp rel/KERV_v1.0_Mac.pkg $P/Mac/
+          unzip -q rel/KERV_v1.0_Windows.zip -d wz
+          cp -r wz/KERV/KERV.vst3 $P/Windows/KERV_Copy/
+          cp wz/KERV/Standalone/KERV.exe "$P/Windows/KERV_Copy/KERV app/"
+          (cd pack && zip -qr -9 ../KERV_v1.0_Complete.zip KERV_v1.0)
+          unzip -l KERV_v1.0_Complete.zip | tail -25
+      - name: Publish to the v1.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.0 KERV_v1.0_Complete.zip --clobber
