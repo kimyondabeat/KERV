@@ -5,7 +5,8 @@
 //   GET /download?t=...          -> signed, time-limited download of KERV
 //   GET /thank-you               -> simple thank-you page
 //   GET /paypal                  -> creates a PayPal order (PayPal account or card) and sends the buyer to PayPal
-//   GET /card                    -> same as /paypal but opens PayPal's debit/credit card form first (no PayPal account needed)
+//   GET /card, /stripe           -> card payment on Stripe Checkout (falls back to PayPal's card form if Stripe isn't set)
+//   GET /stripe/return           -> Stripe sends the buyer back here; we verify the session is paid
 //   GET /paypal/return           -> PayPal sends the buyer back here; we capture and verify the payment
 // Secrets (wrangler secret put ...): MONCASH_CLIENT_ID, MONCASH_CLIENT_SECRET, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, SIGNING_KEY
 // Vars (wrangler.toml): MONCASH_MODE / PAYPAL_MODE ("sandbox" | "live"), PRICE_HTG, PRICE_USD, SITE_URL, DOWNLOAD_URL
@@ -28,7 +29,9 @@ export default {
       if (url.pathname === "/pay") return await startPayment(env);
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
       if (url.pathname === "/paypal") return await paypalStart(env, false);
-      if (url.pathname === "/card") return await paypalStart(env, true);
+      if (url.pathname === "/card") return env.STRIPE_SECRET_KEY ? await stripeStart(env) : await paypalStart(env, true);
+      if (url.pathname === "/stripe") return await stripeStart(env);
+      if (url.pathname === "/stripe/return") return await stripeFinish(url, env);
       if (url.pathname === "/paypal/return") return await paypalFinish(url, env);
       if (url.pathname === "/send-link" && req.method === "POST") return await sendLink(req, env);
       if (url.pathname === "/download") return await download(url, env);
@@ -175,6 +178,44 @@ async function sendLink(req, env) {
     return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (save it, it works any time):</p><p><a class="btn" href="${link}">Download KERV</a></p>${backLink(env)}`, 502);
   }
   return page("Check your email", `<p>Your KERV download link was sent to <b>${esc(email)}</b>.</p><p class="small">If you don't see it within a few minutes, check your spam or promotions folder.</p>${backLink(env)}`);
+}
+
+/* ---------- Stripe (debit / credit card) ---------- */
+async function stripe(env, method, path, params) {
+  const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, ...(params ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    body: params ? new URLSearchParams(params).toString() : undefined,
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Stripe ${path} failed (${res.status}) ${j.error && j.error.message ? j.error.message : ""}`);
+  return j;
+}
+async function stripeStart(env) {
+  const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
+  const cents = String(Math.round(Number(env.PRICE_USD) * 100));
+  const s = await stripe(env, "POST", "checkout/sessions", {
+    mode: "payment",
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": cents,
+    "line_items[0][price_data][product_data][name]": "KERV - Kompa Drum Engine v1.0",
+    "line_items[0][price_data][product_data][description]": "Kompa drum plugin (VST3, AU, standalone) - Windows and Mac - digital download",
+    "payment_method_types[0]": "card",
+    success_url: `${self}/stripe/return?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: env.SITE_URL || self,
+  });
+  return Response.redirect(s.url, 303);
+}
+async function stripeFinish(url, env) {
+  const id = url.searchParams.get("session_id") || "";
+  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) return page("Payment not found", `<p>Stripe did not send a payment number back.</p>${backLink(env)}`, 400);
+  const s = await stripe(env, "GET", `checkout/sessions/${id}`);
+  const ok = s.payment_status === "paid" && s.currency === "usd" && Number(s.amount_total) >= Math.round(Number(env.PRICE_USD) * 100);
+  if (!ok) return page("Payment not completed", `<p>Stripe did not confirm this payment${s.payment_status ? ` (status: ${esc(s.payment_status)})` : ""}. You can try again.</p><p><a class="btn" href="/stripe">Try again</a></p>${backLink(env)}`, 402);
+  const ref = String(s.payment_intent || s.id);
+  const email = (s.customer_details && s.customer_details.email) || "";
+  return await deliver(env, "st-" + ref.replace(/^pi_/, ""), "Card payment", ref, email);
 }
 
 /* ---------- PayPal (PayPal balance or debit/credit card) ---------- */
