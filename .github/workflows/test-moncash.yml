@@ -25,3 +25,9 @@ jobs:
           echo "/thank-you:"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/thank-you"
           echo "/api/moncash/return (no transaction):"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/api/moncash/return"
           echo "/download (bad link):"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/download?t=x.1.y"
+      - name: Check the PayPal sandbox keys
+        if: always()
+        env:
+          PP_ID: ${{ secrets.PAYPAL_SANDBOX_CLIENT_ID }}
+          PP_SECRET: ${{ secrets.PAYPAL_SANDBOX_CLIENT_SECRET }}
+        run: node payments/test/paypal-test.mjs
