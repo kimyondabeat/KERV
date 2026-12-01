@@ -20,6 +20,8 @@ jobs:
         run: |
           W=https://kerv-pay.kimyondabeat.workers.dev
           echo "/pay:"; curl -s -o /dev/null -w "  HTTP %{http_code} -> %{redirect_url}\n" "$W/pay" | sed -E 's/token=[^ ]+/token=(hidden)/'
+          echo "/paypal:"; curl -s -o /dev/null -w "  HTTP %{http_code} -> %{redirect_url}\n" "$W/paypal" | sed -E 's/token=[^ ]+/token=(hidden)/'
+          echo "/paypal/return (bad order):"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/paypal/return"
           echo "/thank-you:"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/thank-you"
           echo "/api/moncash/return (no transaction):"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/api/moncash/return"
           echo "/download (bad link):"; curl -s -o /dev/null -w "  HTTP %{http_code}\n" "$W/download?t=x.1.y"
