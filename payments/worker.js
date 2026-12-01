@@ -4,8 +4,10 @@
 //   GET /api/moncash/return      -> MonCash sends the buyer back here; we verify the payment
 //   GET /download?t=...          -> signed, time-limited download of KERV
 //   GET /thank-you               -> simple thank-you page
-// Secrets (wrangler secret put ...): MONCASH_CLIENT_ID, MONCASH_CLIENT_SECRET, SIGNING_KEY
-// Vars (wrangler.toml): MONCASH_MODE ("sandbox" | "live"), PRICE_HTG, SITE_URL, DOWNLOAD_URL
+//   GET /paypal                  -> creates a PayPal order (PayPal account or card) and sends the buyer to PayPal
+//   GET /paypal/return           -> PayPal sends the buyer back here; we capture and verify the payment
+// Secrets (wrangler secret put ...): MONCASH_CLIENT_ID, MONCASH_CLIENT_SECRET, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, SIGNING_KEY
+// Vars (wrangler.toml): MONCASH_MODE / PAYPAL_MODE ("sandbox" | "live"), PRICE_HTG, PRICE_USD, SITE_URL, DOWNLOAD_URL
 // Optional bindings: ORDERS (KV, limits re-use of a payment), FILES (R2 bucket holding the zip)
 
 const HOSTS = {
@@ -22,6 +24,8 @@ export default {
     try {
       if (url.pathname === "/pay") return await startPayment(env);
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
+      if (url.pathname === "/paypal") return await paypalStart(env);
+      if (url.pathname === "/paypal/return") return await paypalFinish(url, env);
       if (url.pathname === "/download") return await download(url, env);
       if (url.pathname === "/thank-you") return page("Thank you", `<p>Thank you for buying KERV. If you paid, your download page opens right after MonCash confirms the payment.</p>${backLink(env)}`);
       return new Response("Not found", { status: 404 });
@@ -91,21 +95,75 @@ async function finishPayment(url, req, env) {
   }
 
   const txId = String(p.transaction_id || tx || p.reference);
-  if (env.ORDERS) {
-    const n = Number((await env.ORDERS.get(txId)) || 0);
-    if (n >= MAX_CLAIMS) return page("Link already used", `<p>This payment was already used to download KERV. Contact me on WhatsApp if you need a new link.</p>${backLink(env)}`, 403);
-    await env.ORDERS.put(txId, String(n + 1), { metadata: { order: p.reference, payer: p.payer, cost: p.cost, at: new Date().toISOString() } });
-  }
+  return await deliver(env, "mc-" + txId, "MonCash transaction", txId);
+}
 
+async function deliver(env, key, label, shownId) {
+  if (env.ORDERS) {
+    const n = Number((await env.ORDERS.get(key)) || 0);
+    if (n >= MAX_CLAIMS) return page("Link already used", `<p>This payment was already used to download KERV. Contact me on WhatsApp if you need a new link.</p>${backLink(env)}`, 403);
+    await env.ORDERS.put(key, String(n + 1), { metadata: { at: new Date().toISOString() } });
+  }
   const exp = Date.now() + LINK_HOURS * 3600 * 1000;
-  const sig = await sign(env, `${txId}.${exp}`);
-  const link = `/download?t=${encodeURIComponent(`${txId}.${exp}.${sig}`)}`;
+  const id = key.replace(/[^\w-]/g, "");
+  const sig = await sign(env, `${id}.${exp}`);
+  const link = `/download?t=${encodeURIComponent(`${id}.${exp}.${sig}`)}`;
   return page("Payment confirmed – PAID", `
-    <p><b>Thank you!</b> MonCash confirmed your payment for KERV.</p>
-    <p>MonCash transaction: <b>${esc(txId)}</b></p>
+    <p><b>Thank you!</b> Your payment for KERV is confirmed.</p>
+    <p>${label}: <b>${esc(shownId)}</b></p>
     <p><a class="btn" href="${link}">Download KERV</a></p>
-    <p class="small">This link works for ${LINK_HOURS} hours. Keep your MonCash transaction number in case you need help.</p>
+    <p class="small">This link works for ${LINK_HOURS} hours. Keep your ${label.toLowerCase()} number in case you need help.</p>
     ${backLink(env)}`);
+}
+
+/* ---------- PayPal (PayPal balance or debit/credit card) ---------- */
+function ppBase(env) { return env.PAYPAL_MODE === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com"; }
+async function ppToken(env) {
+  const res = await fetch(`${ppBase(env)}/v1/oauth2/token`, {
+    method: "POST",
+    headers: { Authorization: "Basic " + btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`), "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.access_token) throw new Error(`PayPal auth failed (${res.status})`);
+  return j.access_token;
+}
+async function paypalStart(env) {
+  const tok = await ppToken(env);
+  const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
+  const res = await fetch(`${ppBase(env)}/v2/checkout/orders`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json", "PayPal-Request-Id": crypto.randomUUID() },
+    body: JSON.stringify({
+      intent: "CAPTURE",
+      purchase_units: [{ reference_id: "KERV", description: "KERV - Kompa Drum Engine v1.0 (digital download)", amount: { currency_code: "USD", value: String(env.PRICE_USD) } }],
+      payment_source: { paypal: { experience_context: {
+        brand_name: "KIMYONDABEAT", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW",
+        return_url: `${self}/paypal/return`, cancel_url: env.SITE_URL || self,
+      } } },
+    }),
+  });
+  const j = await res.json().catch(() => ({}));
+  const approve = (j.links || []).find(l => l.rel === "payer-action" || l.rel === "approve");
+  if (!approve) throw new Error(`PayPal order failed (${res.status})`);
+  return Response.redirect(approve.href, 302);
+}
+async function paypalFinish(url, env) {
+  const orderId = url.searchParams.get("token");
+  if (!orderId || !/^[A-Z0-9]+$/.test(orderId)) return page("Payment not found", `<p>PayPal did not send an order number back.</p>${backLink(env)}`, 400);
+  const tok = await ppToken(env);
+  let res = await fetch(`${ppBase(env)}/v2/checkout/orders/${orderId}/capture`, {
+    method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json", "PayPal-Request-Id": "cap-" + orderId },
+  });
+  let j = await res.json().catch(() => ({}));
+  if (!res.ok && j.details && j.details.some(d => d.issue === "ORDER_ALREADY_CAPTURED")) {
+    res = await fetch(`${ppBase(env)}/v2/checkout/orders/${orderId}`, { headers: { Authorization: `Bearer ${tok}` } });
+    j = await res.json().catch(() => ({}));
+  }
+  const cap = j.purchase_units && j.purchase_units[0] && j.purchase_units[0].payments && j.purchase_units[0].payments.captures && j.purchase_units[0].payments.captures[0];
+  const ok = j.status === "COMPLETED" && cap && cap.status === "COMPLETED" && cap.amount && cap.amount.currency_code === "USD" && Number(cap.amount.value) >= Number(env.PRICE_USD);
+  if (!ok) return page("Payment not completed", `<p>PayPal did not confirm this payment${cap && cap.status ? ` (status: ${esc(cap.status)})` : ""}. You can try again.</p><p><a class="btn" href="/paypal">Try again</a></p>${backLink(env)}`, 402);
+  return await deliver(env, "pp-" + cap.id, "PayPal transaction", cap.id);
 }
 
 async function download(url, env) {

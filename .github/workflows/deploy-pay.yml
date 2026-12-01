@@ -28,20 +28,30 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           HAS_LIVE: ${{ secrets.MONCASH_LIVE_CLIENT_ID != '' && secrets.MONCASH_LIVE_CLIENT_SECRET != '' }}
+          HAS_PP_LIVE: ${{ secrets.PAYPAL_LIVE_CLIENT_ID != '' && secrets.PAYPAL_LIVE_CLIENT_SECRET != '' }}
         run: |
           if [ "$HAS_LIVE" = "true" ]; then MODE=live; else MODE=sandbox; fi
-          echo "MonCash mode: $MODE"
-          npx --yes wrangler@3 deploy --var MONCASH_MODE:$MODE 2>&1 | tee deploy.log
+          if [ "$HAS_PP_LIVE" = "true" ]; then PPMODE=live; else PPMODE=sandbox; fi
+          echo "MonCash mode: $MODE  ·  PayPal mode: $PPMODE"
+          npx --yes wrangler@3 deploy --var MONCASH_MODE:$MODE --var PAYPAL_MODE:$PPMODE 2>&1 | tee deploy.log
       - name: Set the worker secrets
         working-directory: payments
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PPID: ${{ secrets.PAYPAL_LIVE_CLIENT_ID || secrets.PAYPAL_SANDBOX_CLIENT_ID }}
+          PPSECRET: ${{ secrets.PAYPAL_LIVE_CLIENT_SECRET || secrets.PAYPAL_SANDBOX_CLIENT_SECRET }}
           ID: ${{ secrets.MONCASH_LIVE_CLIENT_ID || secrets.MONCASH_SANDBOX_CLIENT_ID }}
           SECRET: ${{ secrets.MONCASH_LIVE_CLIENT_SECRET || secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
         run: |
           printf '%s' "$ID" | npx --yes wrangler@3 secret put MONCASH_CLIENT_ID
           printf '%s' "$SECRET" | npx --yes wrangler@3 secret put MONCASH_CLIENT_SECRET
+          if [ -n "$PPID" ] && [ -n "$PPSECRET" ]; then
+            printf '%s' "$PPID" | npx --yes wrangler@3 secret put PAYPAL_CLIENT_ID
+            printf '%s' "$PPSECRET" | npx --yes wrangler@3 secret put PAYPAL_CLIENT_SECRET
+          else
+            echo "PayPal keys not set yet: PayPal checkout stays off"
+          fi
           # download links are signed with a key derived from the MonCash secret (never printed)
           printf '%s' "$SECRET" | sha256sum | cut -c1-64 | tr -d '\n' | npx --yes wrangler@3 secret put SIGNING_KEY
       - name: Worker address
