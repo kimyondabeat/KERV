@@ -27,7 +27,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@3 deploy 2>&1 | tee deploy.log
+          HAS_LIVE: ${{ secrets.MONCASH_LIVE_CLIENT_ID != '' && secrets.MONCASH_LIVE_CLIENT_SECRET != '' }}
+        run: |
+          if [ "$HAS_LIVE" = "true" ]; then MODE=live; else MODE=sandbox; fi
+          echo "MonCash mode: $MODE"
+          npx --yes wrangler@3 deploy --var MONCASH_MODE:$MODE 2>&1 | tee deploy.log
       - name: Set the worker secrets
         working-directory: payments
         env:
