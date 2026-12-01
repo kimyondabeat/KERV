@@ -50,14 +50,14 @@ jobs:
         run: |
           # a live pair is used only when BOTH live keys are set; otherwise both sandbox keys
           if [ -n "$MC_LIVE_ID" ] && [ -n "$MC_LIVE_SECRET" ]; then ID="$MC_LIVE_ID"; SECRET="$MC_LIVE_SECRET"; else ID="$MC_SB_ID"; SECRET="$MC_SB_SECRET"; fi
-          if [ -n "$PP_LIVE_ID" ] && [ -n "$PP_LIVE_SECRET" ]; then PPID="$PP_LIVE_ID"; PPSECRET="$PP_LIVE_SECRET"; else PPID="$PP_SB_ID"; PPSECRET="$PP_SB_SECRET"; fi
-          echo "Key lengths: MonCash id ${#ID}/secret ${#SECRET} · PayPal id ${#PPID}/secret ${#PPSECRET}"
+          if [ -n "$PP_LIVE_ID" ] && [ -n "$PP_LIVE_SECRET" ]; then PP_CID="$PP_LIVE_ID"; PP_CSECRET="$PP_LIVE_SECRET"; else PP_CID="$PP_SB_ID"; PP_CSECRET="$PP_SB_SECRET"; fi
+          echo "Key lengths: MonCash id ${#ID}/secret ${#SECRET} · PayPal id ${#PP_CID}/secret ${#PP_CSECRET}"
           [ -n "$PP_LIVE_ID$PP_LIVE_SECRET" ] && [ -z "$PP_LIVE_ID" -o -z "$PP_LIVE_SECRET" ] && echo "Note: only one PAYPAL_LIVE_* secret is set, using sandbox PayPal keys"
           printf '%s' "$ID" | npx --yes wrangler@3 secret put MONCASH_CLIENT_ID
           printf '%s' "$SECRET" | npx --yes wrangler@3 secret put MONCASH_CLIENT_SECRET
-          if [ -n "$PPID" ] && [ -n "$PPSECRET" ]; then
-            printf '%s' "$PPID" | npx --yes wrangler@3 secret put PAYPAL_CLIENT_ID
-            printf '%s' "$PPSECRET" | npx --yes wrangler@3 secret put PAYPAL_CLIENT_SECRET
+          if [ -n "$PP_CID" ] && [ -n "$PP_CSECRET" ]; then
+            printf '%s' "$PP_CID" | npx --yes wrangler@3 secret put PAYPAL_CLIENT_ID
+            printf '%s' "$PP_CSECRET" | npx --yes wrangler@3 secret put PAYPAL_CLIENT_SECRET
           else
             echo "PayPal keys not set yet: PayPal checkout stays off"
           fi
