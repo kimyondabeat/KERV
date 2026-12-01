@@ -39,11 +39,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PPID: ${{ secrets.PAYPAL_LIVE_CLIENT_ID || secrets.PAYPAL_SANDBOX_CLIENT_ID }}
-          PPSECRET: ${{ secrets.PAYPAL_LIVE_CLIENT_SECRET || secrets.PAYPAL_SANDBOX_CLIENT_SECRET }}
-          ID: ${{ secrets.MONCASH_LIVE_CLIENT_ID || secrets.MONCASH_SANDBOX_CLIENT_ID }}
-          SECRET: ${{ secrets.MONCASH_LIVE_CLIENT_SECRET || secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
+          PP_LIVE_ID: ${{ secrets.PAYPAL_LIVE_CLIENT_ID }}
+          PP_LIVE_SECRET: ${{ secrets.PAYPAL_LIVE_CLIENT_SECRET }}
+          PP_SB_ID: ${{ secrets.PAYPAL_SANDBOX_CLIENT_ID }}
+          PP_SB_SECRET: ${{ secrets.PAYPAL_SANDBOX_CLIENT_SECRET }}
+          MC_LIVE_ID: ${{ secrets.MONCASH_LIVE_CLIENT_ID }}
+          MC_LIVE_SECRET: ${{ secrets.MONCASH_LIVE_CLIENT_SECRET }}
+          MC_SB_ID: ${{ secrets.MONCASH_SANDBOX_CLIENT_ID }}
+          MC_SB_SECRET: ${{ secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
         run: |
+          # a live pair is used only when BOTH live keys are set; otherwise both sandbox keys
+          if [ -n "$MC_LIVE_ID" ] && [ -n "$MC_LIVE_SECRET" ]; then ID="$MC_LIVE_ID"; SECRET="$MC_LIVE_SECRET"; else ID="$MC_SB_ID"; SECRET="$MC_SB_SECRET"; fi
+          if [ -n "$PP_LIVE_ID" ] && [ -n "$PP_LIVE_SECRET" ]; then PPID="$PP_LIVE_ID"; PPSECRET="$PP_LIVE_SECRET"; else PPID="$PP_SB_ID"; PPSECRET="$PP_SB_SECRET"; fi
+          echo "Key lengths: MonCash id ${#ID}/secret ${#SECRET} · PayPal id ${#PPID}/secret ${#PPSECRET}"
+          [ -n "$PP_LIVE_ID$PP_LIVE_SECRET" ] && [ -z "$PP_LIVE_ID" -o -z "$PP_LIVE_SECRET" ] && echo "Note: only one PAYPAL_LIVE_* secret is set, using sandbox PayPal keys"
           printf '%s' "$ID" | npx --yes wrangler@3 secret put MONCASH_CLIENT_ID
           printf '%s' "$SECRET" | npx --yes wrangler@3 secret put MONCASH_CLIENT_SECRET
           if [ -n "$PPID" ] && [ -n "$PPSECRET" ]; then
