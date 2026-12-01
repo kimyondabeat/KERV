@@ -47,6 +47,7 @@ jobs:
           MC_LIVE_SECRET: ${{ secrets.MONCASH_LIVE_CLIENT_SECRET }}
           MC_SB_ID: ${{ secrets.MONCASH_SANDBOX_CLIENT_ID }}
           MC_SB_SECRET: ${{ secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
+          RESEND_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           # a live pair is used only when BOTH live keys are set; otherwise both sandbox keys
           if [ -n "$MC_LIVE_ID" ] && [ -n "$MC_LIVE_SECRET" ]; then ID="$MC_LIVE_ID"; SECRET="$MC_LIVE_SECRET"; else ID="$MC_SB_ID"; SECRET="$MC_SB_SECRET"; fi
@@ -60,6 +61,11 @@ jobs:
             printf '%s' "$PP_CSECRET" | npx --yes wrangler@3 secret put PAYPAL_CLIENT_SECRET
           else
             echo "PayPal keys not set yet: PayPal checkout stays off"
+          fi
+          if [ -n "$RESEND_KEY" ]; then
+            printf '%s' "$RESEND_KEY" | npx --yes wrangler@3 secret put RESEND_API_KEY
+          else
+            echo "RESEND_API_KEY not set yet: buyers get the download button on the page"
           fi
           # download links are signed with a key derived from the MonCash secret (never printed)
           printf '%s' "$SECRET" | sha256sum | cut -c1-64 | tr -d '\n' | npx --yes wrangler@3 secret put SIGNING_KEY

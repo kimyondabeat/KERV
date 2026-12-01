@@ -15,7 +15,9 @@ const HOSTS = {
   live:    { api: "https://moncashbutton.digicelgroup.com/Api",         gateway: "https://moncashbutton.digicelgroup.com/Moncash-middleware" },
 };
 const FILE_NAME = "KERV_v1.0_Complete.zip";
-const LINK_HOURS = 24;     // a download link works for 24 hours
+const LINK_HOURS = 24;     // a download link shown on the page works for 24 hours
+const EMAIL_LINK_DAYS = 7; // a download link sent by email works for 7 days
+const CLAIM_HOURS = 24;    // the buyer has 24 hours to enter an email after paying
 const MAX_CLAIMS = 5;      // one payment can open the download page this many times (needs ORDERS KV)
 
 export default {
@@ -26,6 +28,7 @@ export default {
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
       if (url.pathname === "/paypal") return await paypalStart(env);
       if (url.pathname === "/paypal/return") return await paypalFinish(url, env);
+      if (url.pathname === "/send-link" && req.method === "POST") return await sendLink(req, env);
       if (url.pathname === "/download") return await download(url, env);
       if (url.pathname === "/thank-you") return page("Thank you", `<p>Thank you for buying KERV. If you paid, your download page opens right after MonCash confirms the payment.</p>${backLink(env)}`);
       return new Response("Not found", { status: 404 });
@@ -98,22 +101,78 @@ async function finishPayment(url, req, env) {
   return await deliver(env, "mc-" + txId, "MonCash transaction", txId);
 }
 
-async function deliver(env, key, label, shownId) {
+async function deliver(env, key, label, shownId, email = "") {
   if (env.ORDERS) {
     const n = Number((await env.ORDERS.get(key)) || 0);
     if (n >= MAX_CLAIMS) return page("Link already used", `<p>This payment was already used to download KERV. Contact me on WhatsApp if you need a new link.</p>${backLink(env)}`, 403);
     await env.ORDERS.put(key, String(n + 1), { metadata: { at: new Date().toISOString() } });
   }
-  const exp = Date.now() + LINK_HOURS * 3600 * 1000;
   const id = key.replace(/[^\w-]/g, "");
-  const sig = await sign(env, `${id}.${exp}`);
-  const link = `/download?t=${encodeURIComponent(`${id}.${exp}.${sig}`)}`;
+  if (env.RESEND_API_KEY) {
+    // ask for the email; the download link is sent there
+    const exp = Date.now() + CLAIM_HOURS * 3600 * 1000;
+    const claim = `${id}.${exp}.${await sign(env, `claim.${id}.${exp}`)}`;
+    return page("Payment confirmed – PAID", `
+      <p><b>Thank you!</b> Your payment for KERV is confirmed.</p>
+      <p>${label}: <b>${esc(shownId)}</b></p>
+      <form method="post" action="/send-link" class="f">
+        <label for="em">Enter your email to receive your KERV download link</label>
+        <input id="em" name="email" type="email" required autocomplete="email" placeholder="you@example.com" value="${esc(email)}">
+        <input type="hidden" name="claim" value="${esc(claim)}">
+        <input type="hidden" name="ref" value="${esc(label + ": " + shownId)}">
+        <button class="btn" type="submit">Send my download link</button>
+      </form>
+      <p class="small">Check your spam folder if you don't see it within a few minutes. Keep your ${label.toLowerCase()} number in case you need help.</p>`);
+  }
+  const exp = Date.now() + LINK_HOURS * 3600 * 1000;
+  const link = `/download?t=${encodeURIComponent(`${id}.${exp}.${await sign(env, `${id}.${exp}`)}`)}`;
   return page("Payment confirmed – PAID", `
     <p><b>Thank you!</b> Your payment for KERV is confirmed.</p>
     <p>${label}: <b>${esc(shownId)}</b></p>
     <p><a class="btn" href="${link}">Download KERV</a></p>
     <p class="small">This link works for ${LINK_HOURS} hours. Keep your ${label.toLowerCase()} number in case you need help.</p>
     ${backLink(env)}`);
+}
+
+async function sendLink(req, env) {
+  const f = await req.formData();
+  const email = String(f.get("email") || "").trim().slice(0, 200);
+  const ref = String(f.get("ref") || "").slice(0, 120);
+  const [id, exp, sig] = String(f.get("claim") || "").split(".");
+  if (!id || !exp || !sig || Date.now() > Number(exp) || sig !== (await sign(env, `claim.${id}.${exp}`))) {
+    return page("Link expired", `<p>This page has expired. Contact me on WhatsApp with your payment number and I will send KERV.</p>${backLink(env)}`, 403);
+  }
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
+    return page("Check your email", `<p>That email address doesn't look right. Go back and try again.</p><p><a class="btn" href="javascript:history.back()">Go back</a></p>`, 400);
+  }
+  const dexp = Date.now() + EMAIL_LINK_DAYS * 86400 * 1000;
+  const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
+  const link = `${self}/download?t=${encodeURIComponent(`${id}.${dexp}.${await sign(env, `${id}.${dexp}`)}`)}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;background:#15131D;color:#fff;border-radius:16px;padding:28px">
+    <h1 style="color:#C4A5FF;margin:0 0 12px">Thank you for buying KERV!</h1>
+    <p>Your KERV – Kompa Drum Engine v1.0 download is ready.</p>
+    <p style="margin:24px 0"><a href="${link}" style="background:#8B5CF6;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Download KERV</a></p>
+    <p style="color:#A1A1AA;font-size:14px">This link works for ${EMAIL_LINK_DAYS} days. The zip has the Windows and Mac installers, a README and install guides.</p>
+    <p style="color:#A1A1AA;font-size:14px">${esc(ref)}</p>
+    <p style="color:#A1A1AA;font-size:14px">Need help? Just reply to this email.<br>— KIMYONDABEAT</p></div>`;
+  const text = `Thank you for buying KERV!\n\nDownload KERV (link works ${EMAIL_LINK_DAYS} days):\n${link}\n\n${ref}\n\nNeed help? Reply to this email.\n— KIMYONDABEAT`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM || "KIMYONDABEAT <no-reply@kimyondabeat.com>",
+      to: [email],
+      reply_to: env.OWNER_EMAIL || undefined,
+      bcc: env.OWNER_EMAIL ? [env.OWNER_EMAIL] : undefined,
+      subject: "Your KERV download link",
+      html, text,
+    }),
+  });
+  if (!res.ok) {
+    console.error("Resend error", res.status, (await res.text()).slice(0, 300));
+    return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (it works ${EMAIL_LINK_DAYS} days):</p><p><a class="btn" href="${link}">Download KERV</a></p>${backLink(env)}`, 502);
+  }
+  return page("Check your email", `<p>Your KERV download link was sent to <b>${esc(email)}</b>.</p><p class="small">If you don't see it within a few minutes, check your spam or promotions folder.</p>${backLink(env)}`);
 }
 
 /* ---------- PayPal (PayPal balance or debit/credit card) ---------- */
@@ -167,7 +226,8 @@ async function paypalFinish(url, env) {
   const cap = j.purchase_units && j.purchase_units[0] && j.purchase_units[0].payments && j.purchase_units[0].payments.captures && j.purchase_units[0].payments.captures[0];
   const ok = j.status === "COMPLETED" && cap && cap.status === "COMPLETED" && cap.amount && cap.amount.currency_code === "USD" && Number(cap.amount.value) >= Number(env.PRICE_USD);
   if (!ok) return page("Payment not completed", `<p>PayPal did not confirm this payment${cap && cap.status ? ` (status: ${esc(cap.status)})` : ""}. You can try again.</p><p><a class="btn" href="/paypal">Try again</a></p>${backLink(env)}`, 402);
-  return await deliver(env, "pp-" + cap.id, "PayPal transaction", cap.id);
+  const payerEmail = (j.payer && j.payer.email_address) || (j.payment_source && j.payment_source.paypal && j.payment_source.paypal.email_address) || "";
+  return await deliver(env, "pp-" + cap.id, "PayPal transaction", cap.id, payerEmail);
 }
 
 async function download(url, env) {
@@ -196,6 +256,7 @@ function page(title, body, status = 200) {
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · KERV</title>
 <style>body{margin:0;background:#09090D;color:#fff;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
 main{max-width:520px;width:100%;background:#15131D;border:1px solid #37314A;border-radius:18px;padding:28px}h1{margin:0 0 12px;font-size:26px;color:#C4A5FF}
-a{color:#C4A5FF}.btn{display:inline-block;background:#8B5CF6;color:#fff;text-decoration:none;border-radius:999px;padding:12px 24px;font-weight:600}.small{color:#A1A1AA;font-size:14px}</style>
+a{color:#C4A5FF}.btn{display:inline-block;background:#8B5CF6;color:#fff;text-decoration:none;border-radius:999px;padding:12px 24px;font-weight:600}.small{color:#A1A1AA;font-size:14px}
+.f{display:flex;flex-direction:column;gap:10px;margin:20px 0}.f label{font-weight:600}.f input[type=email]{font:16px system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #37314A;background:#09090D;color:#fff}.f button{border:0;cursor:pointer;font:600 16px system-ui,sans-serif}</style>
 </head><body><main><h1>${esc(title)}</h1>${body}</main></body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }

@@ -8,6 +8,8 @@ PAYPAL_MODE = "sandbox"           # set automatically by the deploy workflow
 PRICE_USD = "29.99"               # KERV price on PayPal / card
 PRICE_HTG = "4000"                # KERV price in gourdes ($29.99)
 SITE_URL = "https://kimyondabeat.com"
+EMAIL_FROM = "KIMYONDABEAT <no-reply@kimyondabeat.com>"
+OWNER_EMAIL = "kimyondabeat@gmail.com"   # gets a copy of every sale email; buyers' replies go here
 DOWNLOAD_URL = "https://github.com/kimyondabeat/KERV/releases/download/v1.0/KERV_v1.0_Complete.zip"
 
 # Optional: limit how often one payment can be used (create a KV namespace first)
