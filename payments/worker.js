@@ -16,7 +16,7 @@ const HOSTS = {
 };
 const FILE_NAME = "KERV_v1.0_Complete.zip";
 const LINK_HOURS = 24;     // a download link shown on the page works for 24 hours
-const EMAIL_LINK_DAYS = 7; // a download link sent by email works for 7 days
+// the download link sent by email never expires (exp "0"); it stays tied to one payment
 const CLAIM_HOURS = 24;    // the buyer has 24 hours to enter an email after paying
 const MAX_CLAIMS = 5;      // one payment can open the download page this many times (needs ORDERS KV)
 
@@ -145,17 +145,17 @@ async function sendLink(req, env) {
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
     return page("Check your email", `<p>That email address doesn't look right. Go back and try again.</p><p><a class="btn" href="javascript:history.back()">Go back</a></p>`, 400);
   }
-  const dexp = Date.now() + EMAIL_LINK_DAYS * 86400 * 1000;
+  const dexp = "0";
   const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
   const link = `${self}/download?t=${encodeURIComponent(`${id}.${dexp}.${await sign(env, `${id}.${dexp}`)}`)}`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;background:#15131D;color:#fff;border-radius:16px;padding:28px">
     <h1 style="color:#C4A5FF;margin:0 0 12px">Thank you for buying KERV!</h1>
     <p>Your KERV – Kompa Drum Engine v1.0 download is ready.</p>
     <p style="margin:24px 0"><a href="${link}" style="background:#8B5CF6;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Download KERV</a></p>
-    <p style="color:#A1A1AA;font-size:14px">This link works for ${EMAIL_LINK_DAYS} days. The zip has the Windows and Mac installers, a README and install guides.</p>
+    <p style="color:#A1A1AA;font-size:14px">Keep this email: you can use this link to download KERV again any time. Please don't share it. The zip has the Windows and Mac installers, a README and install guides.</p>
     <p style="color:#A1A1AA;font-size:14px">${esc(ref)}</p>
     <p style="color:#A1A1AA;font-size:14px">Need help? Just reply to this email.<br>— KIMYONDABEAT</p></div>`;
-  const text = `Thank you for buying KERV!\n\nDownload KERV (link works ${EMAIL_LINK_DAYS} days):\n${link}\n\n${ref}\n\nNeed help? Reply to this email.\n— KIMYONDABEAT`;
+  const text = `Thank you for buying KERV!\n\nDownload KERV (keep this email, the link works any time):\n${link}\n\n${ref}\n\nNeed help? Reply to this email.\n— KIMYONDABEAT`;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -170,7 +170,7 @@ async function sendLink(req, env) {
   });
   if (!res.ok) {
     console.error("Resend error", res.status, (await res.text()).slice(0, 300));
-    return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (it works ${EMAIL_LINK_DAYS} days):</p><p><a class="btn" href="${link}">Download KERV</a></p>${backLink(env)}`, 502);
+    return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (save it, it works any time):</p><p><a class="btn" href="${link}">Download KERV</a></p>${backLink(env)}`, 502);
   }
   return page("Check your email", `<p>Your KERV download link was sent to <b>${esc(email)}</b>.</p><p class="small">If you don't see it within a few minutes, check your spam or promotions folder.</p>${backLink(env)}`);
 }
@@ -233,7 +233,7 @@ async function paypalFinish(url, env) {
 async function download(url, env) {
   const t = url.searchParams.get("t") || "";
   const [txId, exp, sig] = t.split(".");
-  if (!txId || !exp || !sig || Date.now() > Number(exp) || sig !== (await sign(env, `${txId}.${exp}`))) {
+  if (!txId || !exp || !sig || (exp !== "0" && Date.now() > Number(exp)) || sig !== (await sign(env, `${txId}.${exp}`))) {
     return page("Link expired", `<p>This download link is not valid any more. Contact me on WhatsApp with your MonCash transaction number for a new one.</p>${backLink(env)}`, 403);
   }
   if (env.FILES) {
