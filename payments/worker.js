@@ -5,6 +5,7 @@
 //   GET /download?t=...          -> signed, time-limited download of KERV
 //   GET /thank-you               -> simple thank-you page
 //   GET /paypal                  -> creates a PayPal order (PayPal account or card) and sends the buyer to PayPal
+//   GET /card                    -> same as /paypal but opens PayPal's debit/credit card form first (no PayPal account needed)
 //   GET /paypal/return           -> PayPal sends the buyer back here; we capture and verify the payment
 // Secrets (wrangler secret put ...): MONCASH_CLIENT_ID, MONCASH_CLIENT_SECRET, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, SIGNING_KEY
 // Vars (wrangler.toml): MONCASH_MODE / PAYPAL_MODE ("sandbox" | "live"), PRICE_HTG, PRICE_USD, SITE_URL, DOWNLOAD_URL
@@ -26,7 +27,8 @@ export default {
     try {
       if (url.pathname === "/pay") return await startPayment(env);
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
-      if (url.pathname === "/paypal") return await paypalStart(env);
+      if (url.pathname === "/paypal") return await paypalStart(env, false);
+      if (url.pathname === "/card") return await paypalStart(env, true);
       if (url.pathname === "/paypal/return") return await paypalFinish(url, env);
       if (url.pathname === "/send-link" && req.method === "POST") return await sendLink(req, env);
       if (url.pathname === "/download") return await download(url, env);
@@ -191,7 +193,7 @@ async function ppToken(env) {
   }
   return j.access_token;
 }
-async function paypalStart(env) {
+async function paypalStart(env, card) {
   const tok = await ppToken(env);
   const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
   const res = await fetch(`${ppBase(env)}/v2/checkout/orders`, {
@@ -202,6 +204,7 @@ async function paypalStart(env) {
       purchase_units: [{ reference_id: "KERV", description: "KERV - Kompa Drum Engine v1.0 (digital download)", amount: { currency_code: "USD", value: String(env.PRICE_USD) } }],
       payment_source: { paypal: { experience_context: {
         brand_name: "KIMYONDABEAT", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW",
+        landing_page: card ? "GUEST_CHECKOUT" : "LOGIN",
         return_url: `${self}/paypal/return`, cancel_url: env.SITE_URL || self,
       } } },
     }),
