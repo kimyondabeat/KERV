@@ -676,7 +676,7 @@ void KervProcessor::applyPresetXml (const juce::XmlElement& xml, bool includePar
 void KervProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::XmlElement root ("KERVSTATE");
-    root.setAttribute ("version", "1.1");
+    root.setAttribute ("version", "1.0");
     root.addChildElement (apvts.copyState().createXml().release());
     root.addChildElement (createPresetXml (presetName).release());
 

@@ -18,7 +18,7 @@ const HOSTS = {
   sandbox: { api: "https://sandbox.moncashbutton.digicelgroup.com/Api", gateway: "https://sandbox.moncashbutton.digicelgroup.com/Moncash-middleware" },
   live:    { api: "https://moncashbutton.digicelgroup.com/Api",         gateway: "https://moncashbutton.digicelgroup.com/Moncash-middleware" },
 };
-const FILE_NAME = "KERV_v1.1_Complete.zip";
+const FILE_NAME = "KERV_v1.0_Complete.zip";
 const LINK_HOURS = 24;     // a download link shown on the page works for 24 hours
 // the download link sent by email never expires (exp "0"); it stays tied to one payment
 const CLAIM_HOURS = 24;    // the buyer has 24 hours to enter an email after paying

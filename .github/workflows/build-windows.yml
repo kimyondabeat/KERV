@@ -39,14 +39,14 @@ jobs:
           }
           Push-Location installer
           makensis /V2 kerv.nsi
-          makensis /V2 /DNOADMIN "/DOUTFILE=..\KERV_v1.1_Setup_NoAdmin.exe" kerv.nsi
+          makensis /V2 /DNOADMIN "/DOUTFILE=..\KERV_v1.0_Setup_NoAdmin.exe" kerv.nsi
           Pop-Location
-          Get-Item KERV_v1.1_Setup.exe | Select-Object Name, Length
+          Get-Item KERV_v1.0_Setup.exe | Select-Object Name, Length
 
       - name: Test the installer (install, check, uninstall)
         shell: pwsh
         run: |
-          Start-Process -Wait -FilePath .\KERV_v1.1_Setup.exe -ArgumentList "/S"
+          Start-Process -Wait -FilePath .\KERV_v1.0_Setup.exe -ArgumentList "/S"
           $vst = "$env:CommonProgramFiles\VST3\KERV.vst3\Contents\x86_64-win\KERV.vst3"
           $app = "$env:ProgramFiles\KERV\KERV.exe"
           foreach ($f in @($vst, $app)) { if (-not (Test-Path $f)) { throw "Missing after install: $f" } ; Write-Host "OK $f" }
@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           $env:__COMPAT_LAYER = "RunAsInvoker"
-          Start-Process -Wait -FilePath .\KERV_v1.1_Setup_NoAdmin.exe -ArgumentList "/S"
+          Start-Process -Wait -FilePath .\KERV_v1.0_Setup_NoAdmin.exe -ArgumentList "/S"
           $vst = "$env:LOCALAPPDATA\Programs\Common\VST3\KERV.vst3\Contents\x86_64-win\KERV.vst3"
           $app = "$env:LOCALAPPDATA\Programs\KERV\KERV.exe"
           foreach ($f in @($vst, $app)) { if (-not (Test-Path $f)) { throw "Missing after install: $f" } ; Write-Host "OK $f" }
@@ -72,21 +72,21 @@ jobs:
 
       - name: Zip (no installer)
         shell: pwsh
-        run: Compress-Archive -Path stage/KERV -DestinationPath KERV_v1.1_Windows.zip
+        run: Compress-Archive -Path stage/KERV -DestinationPath KERV_v1.0_Windows.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: KERV-v1.1-Windows
+          name: KERV-v1.0-Windows
           path: |
-            KERV_v1.1_Setup.exe
-            KERV_v1.1_Setup_NoAdmin.exe
-            KERV_v1.1_Windows.zip
+            KERV_v1.0_Setup.exe
+            KERV_v1.0_Setup_NoAdmin.exe
+            KERV_v1.0_Windows.zip
 
-      - name: Publish to the v1.1 release
+      - name: Publish to the v1.0 release
         if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.1 >/dev/null 2>&1 || gh release create v1.1 --title "KERV v1.1" --notes "KERV - Kompa Drum Engine v1.1 by kimyondabeat. Windows: KERV_v1.1_Setup.exe. Mac: KERV_v1.1_Mac.pkg." || true
-          gh release upload v1.1 KERV_v1.1_Setup.exe KERV_v1.1_Setup_NoAdmin.exe KERV_v1.1_Windows.zip --clobber
+          gh release view v1.0 >/dev/null 2>&1 || gh release create v1.0 --title "KERV v1.0" --notes "KERV - Kompa Drum Engine v1.0 by kimyondabeat. Windows: KERV_v1.0_Setup.exe. Mac: KERV_v1.0_Mac.pkg." || true
+          gh release upload v1.0 KERV_v1.0_Setup.exe KERV_v1.0_Setup_NoAdmin.exe KERV_v1.0_Windows.zip --clobber

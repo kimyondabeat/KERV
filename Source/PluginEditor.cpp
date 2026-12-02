@@ -630,7 +630,7 @@ void MainView::showSettings()
             applyColours (r - 200);
         else if (r == 1)
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::NoIcon, "KERV",
-                "KERV - Kompa Drum Engine v1.1\nby kimyondabeat\n\n16 pads  -  12 drum categories  -  sound expansions\n"
+                "KERV - Kompa Drum Engine v1.0\nby kimyondabeat\n\n16 pads  -  12 drum categories  -  sound expansions\n"
                 "Pads 1 to 16 = MIDI notes 36 to 51.\nGet new sound banks on kimyondabeat.com.");
     });
 }
