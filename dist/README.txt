@@ -116,11 +116,11 @@ EDITOR
 - PADS: 16 pads with Volume and Pan. Pads 1 to 16 = MIDI notes 36 to 51.
 - SOUND CONTROLS: Pitch, Attack, Decay, Release.
   SOUND EFFECTS: Reverb, Delay, Filter. RESET puts them back to default.
-- EXPANSION: add new sound banks. Buy an expansion on kimyondabeat.com,
-  click IMPORT EXPANSION and choose the .kervx file you downloaded.
-  Its sounds show up in the library (in their categories) and its kits
-  in the KIT menu. Installed in Documents\KERV\Expansions.
-  REMOVE takes an expansion out; you can import it again later.
+- EXPANSIONS (bottom of the category list): add new sound banks.
+  Buy an expansion on kimyondabeat.com, click Expansions, then IMPORT
+  and choose the .kervx file you downloaded. Its sounds show up in the
+  library (in their categories) and its kits in the KIT menu.
+  Right-click an expansion to remove it. Files: Documents\KERV\Expansions.
 - QUICK MIX: volume, pan, mute and solo for every pad, plus Channel FX
   for the selected pad: 3-band EQ, Compressor, Saturation.
 - LAYER: stack a second sound on a pad, with Blend, Layer Pitch and Offset.

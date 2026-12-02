@@ -26,7 +26,7 @@ private:
 class CategoryList : public juce::Component
 {
 public:
-    static constexpr int allSounds = -2, favourites = -1;
+    static constexpr int allSounds = -2, favourites = -1, expansionsPage = -3;
     explicit CategoryList (MainView&);
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -154,14 +154,12 @@ public:
 private:
     int getNumRows() override { return (int) items.size(); }
     void paintListBoxItem (int row, juce::Graphics&, int w, int h, bool selected) override;
-    void selectedRowsChanged (int) override { updateButtons(); }
+    void listBoxItemClicked (int row, const juce::MouseEvent&) override;
     void importFile();
-    void removeSelected();
-    void updateButtons();
+    void removeExpansion (int row);
 
     MainView& main;
-    juce::TextButton importButton { "IMPORT EXPANSION" }, shopButton { "GET EXPANSIONS" },
-                     folderButton { "OPEN FOLDER" }, removeButton { "REMOVE" };
+    juce::TextButton importButton { "IMPORT" };
     juce::ListBox list;
     std::vector<Expansion> items;
     std::unique_ptr<juce::FileChooser> chooser;
@@ -289,6 +287,7 @@ public:
     void expansionsChanged(); // after an import or a removal
     void openPadInLibrary (int pad);   // EDITOR + the pad's category
     void setHome (bool home);
+    void updateCentre(); // library or the expansions page
     void applyColours (int palette);
 
 private:
@@ -313,7 +312,7 @@ private:
     ControlsPanel controls;
     juce::TextButton homeButton { "HOME" }, editorButton { "EDITOR" };
     KitView kitView;
-    juce::TextButton padsTab { "PADS" }, expTab { "EXPANSION" }, mixTab { "QUICK MIX" }, layerTab { "LAYER" };
+    juce::TextButton padsTab { "PADS" }, mixTab { "QUICK MIX" }, layerTab { "LAYER" };
     PadsPanel padsPanel;
     ExpansionPanel expPanel;
     int libraryRevision = 0;

@@ -62,14 +62,14 @@ CategoryList::CategoryList (MainView& m) : main (m) {}
 
 juce::Rectangle<int> CategoryList::rowBounds (int row) const
 {
-    const int top = 32, h = 25;
-    const int y = top + row * h + (row >= 2 ? 6 : 0);
+    const int top = 32, h = 23;
+    const int y = top + row * h + (row >= 2 ? 6 : 0) + (row >= numCategories + 2 ? 6 : 0);
     return { 8, y, getWidth() - 16, h - 2 };
 }
 
 int CategoryList::rowAt (int y) const
 {
-    for (int r = 0; r < numCategories + 2; ++r)
+    for (int r = 0; r < numCategories + 3; ++r)
         if (rowBounds (r).contains (12, y))
             return r;
     return -99;
@@ -80,9 +80,9 @@ void CategoryList::paint (juce::Graphics& g)
     drawPanel (g, getLocalBounds().toFloat(), "DRUM CATEGORIES");
     const auto& lib = Library::get();
 
-    for (int r = 0; r < numCategories + 2; ++r)
+    for (int r = 0; r < numCategories + 3; ++r)
     {
-        const int cat = r == 0 ? allSounds : r == 1 ? favourites : r - 2;
+        const int cat = r == 0 ? allSounds : r == 1 ? favourites : r == numCategories + 2 ? expansionsPage : r - 2;
         auto b = rowBounds (r);
         const bool sel = main.category == cat;
 
@@ -101,6 +101,7 @@ void CategoryList::paint (juce::Graphics& g)
         if (cat == allSounds)       { label = "All Sounds"; count = juce::String ((int) lib.all().size()); }
         else if (cat == favourites) { label = "     Favorites"; count = juce::String ((int) main.favourites.size());
                                       drawStar (g, b.reduced (10, 0).removeFromLeft (14).toFloat().withSizeKeepingCentre (13, 13), true, star); }
+        else if (cat == expansionsPage) { label = "+  Expansions"; count = juce::String ((int) lib.expansions().size()); }
         else                        { label = juce::String (r - 1) + ".  " + categories[(size_t) cat].label;
                                       count = juce::String ((int) lib.inCategory (cat).size()); }
 
@@ -118,7 +119,7 @@ void CategoryList::mouseDown (const juce::MouseEvent& e)
 {
     const int r = rowAt (e.y);
     if (r >= 0)
-        main.setCategory (r == 0 ? allSounds : r == 1 ? favourites : r - 2);
+        main.setCategory (r == 0 ? allSounds : r == 1 ? favourites : r == numCategories + 2 ? expansionsPage : r - 2);
 }
 
 void CategoryList::mouseMove (const juce::MouseEvent& e)
@@ -467,12 +468,12 @@ MainView::MainView (KervProcessor& p, std::function<void (float)> scaleCallback)
 
     for (auto* c : std::initializer_list<juce::Component*> { &presetBox, &prevPreset, &nextPreset, &saveButton, &newButton,
                                                              &randomButton, &settingsButton, &master, &categoryList, &library,
-                                                             &controls, &homeButton, &editorButton, &kitView, &padsTab, &expTab,
+                                                             &controls, &homeButton, &editorButton, &kitView, &padsTab,
                                                              &mixTab, &layerTab, &padsPanel, &expPanel, &mixPanel, &layerPanel })
         addAndMakeVisible (c);
 
     int tabIndex = 0;
-    for (auto* t : { &padsTab, &expTab, &mixTab, &layerTab })
+    for (auto* t : { &padsTab, &mixTab, &layerTab })
     {
         t->setClickingTogglesState (true);
         t->setRadioGroupId (77);
@@ -485,7 +486,7 @@ MainView::MainView (KervProcessor& p, std::function<void (float)> scaleCallback)
         t->setRadioGroupId (78);
     }
     homeButton.setTooltip ("HOME: your kit, drawn like a real drum set");
-    editorButton.setTooltip ("EDITOR: library, pads, expansions, mix and layers");
+    editorButton.setTooltip ("EDITOR: library, expansions, pads, mix and layers");
     homeButton.onClick = [this] { setHome (true); };
     editorButton.onClick = [this] { setHome (false); };
 
@@ -639,9 +640,8 @@ void MainView::showTab (int tab)
 {
     currentTab = tab;
     padsPanel.setVisible (! homeMode && tab == 0);
-    expPanel.setVisible (! homeMode && tab == 1);
-    mixPanel.setVisible (! homeMode && tab == 2);
-    layerPanel.setVisible (! homeMode && tab == 3);
+    mixPanel.setVisible (! homeMode && tab == 1);
+    layerPanel.setVisible (! homeMode && tab == 2);
 }
 
 void MainView::setHome (bool home)
@@ -650,8 +650,9 @@ void MainView::setHome (bool home)
     homeButton.setToggleState (home, juce::dontSendNotification);
     editorButton.setToggleState (! home, juce::dontSendNotification);
     kitView.setVisible (home);
-    for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &library, &controls, &padsTab, &expTab, &mixTab, &layerTab })
+    for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &controls, &padsTab, &mixTab, &layerTab })
         c->setVisible (! home);
+    updateCentre();
     showTab (currentTab);
     repaint();
 }
@@ -671,6 +672,7 @@ void MainView::selectPad (int pad)
     library.clearSearch();
     categoryList.repaint();
     library.refreshList();
+    updateCentre();
     controls.padChanged();
     mixPanel.padChanged();
     layerPanel.padChanged();
@@ -685,6 +687,16 @@ void MainView::setCategory (int c)
     category = c;
     categoryList.repaint();
     library.refreshList();
+    updateCentre();
+}
+
+void MainView::updateCentre()
+{
+    const bool exp = category == CategoryList::expansionsPage;
+    library.setVisible (! homeMode && ! exp);
+    expPanel.setVisible (! homeMode && exp);
+    if (exp)
+        expPanel.refresh();
 }
 
 void MainView::setSearch (const juce::String& s)
@@ -860,18 +872,18 @@ void MainView::resized()
     controls.setBounds (mid.removeFromRight (370));
     mid.removeFromRight (8);
     library.setBounds (mid);
+    expPanel.setBounds (mid);
     kitView.setBounds (8, 78, baseW - 16, baseH - 86);
 
     auto bottom = juce::Rectangle<int> (8, 484, baseW - 16, baseH - 492);
     auto tabs = bottom.removeFromTop (28);
-    for (auto* t : { &padsTab, &expTab, &mixTab, &layerTab })
+    for (auto* t : { &padsTab, &mixTab, &layerTab })
     {
         t->setBounds (tabs.removeFromLeft (120));
         tabs.removeFromLeft (6);
     }
     bottom.removeFromTop (6);
     padsPanel.setBounds (bottom);
-    expPanel.setBounds (bottom);
     mixPanel.setBounds (bottom);
     layerPanel.setBounds (bottom);
 }

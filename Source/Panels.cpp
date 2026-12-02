@@ -14,6 +14,14 @@ namespace
         g.setColour (line);
         g.drawRoundedRectangle (r.reduced (0.5f), radius, 1.0f);
     }
+
+    void drawPanel (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& title)
+    {
+        drawBox (g, r);
+        g.setColour (accent);
+        g.setFont (font (11.0f, true));
+        g.drawText (title, r.reduced (14, 10).removeFromTop (14).toNearestInt(), juce::Justification::topLeft);
+    }
 }
 
 // ===========================================================================
@@ -149,28 +157,19 @@ void PadsPanel::refresh()
 }
 
 // ===========================================================================
-// Expansions
-namespace { const juce::URL shopUrl ("https://kimyondabeat.com/#expansions"); }
-
+// Expansions page (opened from "Expansions" in the category list)
 ExpansionPanel::ExpansionPanel (MainView& m) : main (m)
 {
     list.setModel (this);
-    list.setRowHeight (46);
+    list.setRowHeight (52);
     list.setOutlineThickness (0);
     list.setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
 
     importButton.setTooltip ("Add a sound bank you bought (.kervx file)");
-    shopButton.setTooltip ("Buy more sound banks on kimyondabeat.com");
-    folderButton.setTooltip ("Show the folder where your expansions are installed");
-    removeButton.setTooltip ("Remove the selected expansion from KERV");
-
     importButton.onClick = [this] { importFile(); };
-    shopButton.onClick = [] { shopUrl.launchInDefaultBrowser(); };
-    folderButton.onClick = [] { Library::expansionsFolder().startAsProcess(); };
-    removeButton.onClick = [this] { removeSelected(); };
 
-    for (auto* c : std::initializer_list<juce::Component*> { &importButton, &shopButton, &folderButton, &removeButton, &list })
-        addAndMakeVisible (c);
+    addAndMakeVisible (importButton);
+    addAndMakeVisible (list);
     refresh();
 }
 
@@ -179,84 +178,78 @@ void ExpansionPanel::refresh()
     items = Library::get().expansions();
     list.updateContent();
     list.repaint();
-    updateButtons();
     repaint();
-}
-
-void ExpansionPanel::updateButtons()
-{
-    removeButton.setEnabled (juce::isPositiveAndBelow (list.getSelectedRow(), (int) items.size()));
 }
 
 void ExpansionPanel::paint (juce::Graphics& g)
 {
-    drawBox (g, getLocalBounds().toFloat());
+    drawPanel (g, getLocalBounds().toFloat(), "EXPANSIONS");
 
     auto lb = list.getBounds();
     if (items.empty())
     {
+        auto c = lb.withSizeKeepingCentre (lb.getWidth(), 60);
         g.setColour (dim);
         g.setFont (font (15.0f, true));
-        g.drawText ("No expansions installed yet", lb.removeFromTop (lb.getHeight() / 2 + 6), juce::Justification::centredBottom);
+        g.drawText ("No expansions yet", c.removeFromTop (26), juce::Justification::centred);
         g.setColour (faint);
         g.setFont (font (12.5f));
-        g.drawText ("Get new sound banks on kimyondabeat.com, then click IMPORT EXPANSION and pick the .kervx file.",
-                    lb.withTrimmedTop (10).removeFromTop (20), juce::Justification::centredTop);
+        g.drawText ("Click IMPORT and choose the .kervx file you bought.", c.removeFromTop (22), juce::Justification::centred);
     }
 
     if (status.isNotEmpty())
     {
         g.setColour (accent);
         g.setFont (font (12.0f));
-        g.drawText (status, getLocalBounds().reduced (14, 8).removeFromTop (30).withTrimmedLeft (560), juce::Justification::centredRight, true);
+        g.drawText (status, importButton.getBounds().withX (16).withRight (importButton.getX() - 10), juce::Justification::centredLeft, true);
     }
 }
 
 void ExpansionPanel::resized()
 {
-    auto r = getLocalBounds().reduced (12, 8);
-    auto bar = r.removeFromTop (30);
-    importButton.setBounds (bar.removeFromLeft (160).reduced (0, 2));
-    bar.removeFromLeft (8);
-    shopButton.setBounds (bar.removeFromLeft (140).reduced (0, 2));
-    bar.removeFromLeft (8);
-    folderButton.setBounds (bar.removeFromLeft (120).reduced (0, 2));
-    bar.removeFromLeft (8);
-    removeButton.setBounds (bar.removeFromLeft (90).reduced (0, 2));
+    auto r = getLocalBounds().reduced (12, 10);
+    r.removeFromTop (24);
+    auto bar = r.removeFromTop (34);
+    importButton.setBounds (bar.removeFromRight (140));
     r.removeFromTop (10);
     list.setBounds (r);
 }
 
-void ExpansionPanel::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool selected)
+void ExpansionPanel::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool)
 {
     if (row < 0 || row >= (int) items.size())
         return;
     const auto& x = items[(size_t) row];
     auto r = juce::Rectangle<int> (0, 0, w, h).reduced (2, 3);
 
-    g.setColour (selected ? primary.withAlpha (0.28f) : panel2.withAlpha (0.6f));
+    g.setColour (panel2.withAlpha (0.7f));
     g.fillRoundedRectangle (r.toFloat(), 8.0f);
 
-    auto icon = r.removeFromLeft (h).toFloat().reduced (8.0f);
+    auto icon = r.removeFromLeft (h).toFloat().reduced (9.0f);
     g.setColour (primary);
     g.fillRoundedRectangle (icon, 6.0f);
     g.setColour (onPrimary);
     g.setFont (font (16.0f, true));
     g.drawText (x.name.substring (0, 1).toUpperCase(), icon, juce::Justification::centred);
 
-    auto info = r.removeFromRight (260).reduced (12, 0);
-    g.setColour (dim);
-    g.setFont (font (12.0f));
-    g.drawText (juce::String (x.numSounds) + " sounds  -  " + juce::String ((int) x.kits.size()) + (x.kits.size() == 1 ? " kit" : " kits")
-                    + "  -  v" + x.version, info, juce::Justification::centredRight);
-
     r.removeFromLeft (4);
+    auto top = r.removeFromTop (r.getHeight() / 2);
     g.setColour (text);
     g.setFont (font (14.0f, true));
-    g.drawText (x.name, r.removeFromTop (r.getHeight() / 2).withTrimmedTop (2), juce::Justification::bottomLeft, true);
+    g.drawText (x.name, top.withTrimmedTop (3), juce::Justification::bottomLeft, true);
     g.setColour (faint);
     g.setFont (font (11.5f));
-    g.drawText ("by " + x.author, r, juce::Justification::topLeft, true);
+    g.drawText (juce::String (x.numSounds) + " sounds  -  " + juce::String ((int) x.kits.size()) + (x.kits.size() == 1 ? " kit" : " kits")
+                    + "  -  by " + x.author, r, juce::Justification::topLeft, true);
+}
+
+void ExpansionPanel::listBoxItemClicked (int row, const juce::MouseEvent& e)
+{
+    if (! e.mods.isPopupMenu() || ! juce::isPositiveAndBelow (row, (int) items.size()))
+        return;
+    juce::PopupMenu menu;
+    menu.addItem (1, "Remove \"" + items[(size_t) row].name + "\"");
+    menu.showMenuAsync (juce::PopupMenu::Options(), [this, row] (int r) { if (r == 1) removeExpansion (row); });
 }
 
 void ExpansionPanel::importFile()
@@ -270,8 +263,6 @@ void ExpansionPanel::importFile()
         const auto file = fc.getResult();
         if (! file.existsAsFile())
             return;
-        status = "Installing " + file.getFileName() + "...";
-        repaint();
 
         juce::String message;
         const bool ok = Library::get().importExpansion (file, message);
@@ -282,9 +273,8 @@ void ExpansionPanel::importFile()
     });
 }
 
-void ExpansionPanel::removeSelected()
+void ExpansionPanel::removeExpansion (int row)
 {
-    const int row = list.getSelectedRow();
     if (! juce::isPositiveAndBelow (row, (int) items.size()))
         return;
     const auto name = items[(size_t) row].name;
@@ -296,7 +286,6 @@ void ExpansionPanel::removeSelected()
                 return;
             Library::get().removeExpansion (name);
             status = name + " removed";
-            list.deselectAllRows();
             main.expansionsChanged();
         }));
 }
