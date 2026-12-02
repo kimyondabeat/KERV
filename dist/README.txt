@@ -1,9 +1,9 @@
-KERV - KOMPA DRUM ENGINE  v1.0
+KERV - KOMPA DRUM ENGINE  v1.1
 by kimyondabeat
 =================================================================
 
 KERV is a Kompa drum instrument with 12 drum categories, 16 pads,
-a 16-step Kompa sequencer, Quick Mix (EQ, compressor, saturation),
+sound EXPANSIONS, Quick Mix (EQ, compressor, saturation),
 LAYER, and 5 ready-made kits.
 
 Formats:
@@ -16,11 +16,11 @@ WHAT IS IN THIS PACKAGE
   README.txt                          this file
   Guides\KERV_Windows_Install_Guide.png   step-by-step pictures (Windows)
   Guides\KERV_Mac_Install_Guide.png       step-by-step pictures (Mac)
-  Windows\KERV_v1.0_Setup_NoAdmin.exe     installer, no admin rights needed
-  Windows\KERV_v1.0_Setup.exe             installer for all users (needs admin)
+  Windows\KERV_v1.1_Setup_NoAdmin.exe     installer, no admin rights needed
+  Windows\KERV_v1.1_Setup.exe             installer for all users (needs admin)
   Windows\KERV_Copy\KERV.vst3             the plugin, to copy by hand
   Windows\KERV_Copy\KERV app\KERV.exe     the app, to copy by hand
-  Mac\KERV_v1.0_Mac.pkg                   Mac installer
+  Mac\KERV_v1.1_Mac.pkg                   Mac installer
 
 
 =================================================================
@@ -31,7 +31,7 @@ Choose ONE of the two options below.
 OPTION 1 - NO-ADMIN INSTALLER  (the easiest way)
 ------------------------------------------------
 1. Open the "Windows" folder and double-click
-   KERV_v1.0_Setup_NoAdmin.exe
+   KERV_v1.1_Setup_NoAdmin.exe
 2. If you see "Windows protected your PC":
    click "More info", then "Run anyway".
    (This shows up because the installer is not signed by a company.)
@@ -49,10 +49,10 @@ OPTION 1 - NO-ADMIN INSTALLER  (the easiest way)
 
    To uninstall: Windows Settings > Apps > KERV - Kompa Drum Engine.
 
-   Note: KERV_v1.0_Setup.exe does the same thing but installs for all
+   Note: KERV_v1.1_Setup.exe does the same thing but installs for all
    users in C:\Program Files\Common Files\VST3. It needs administrator
    rights. If it shows "The stub received bad data", use
-   KERV_v1.0_Setup_NoAdmin.exe instead.
+   KERV_v1.1_Setup_NoAdmin.exe instead.
 
 OPTION 2 - COPY KERV BY HAND  (if the installers don't work)
 -----------------------------------------------------------
@@ -77,11 +77,11 @@ FL Studio, Ableton Live, Studio One, Cubase, Reaper, Bitwig...
 =================================================================
 MAC
 =================================================================
-1. Open the "Mac" folder and double-click KERV_v1.0_Mac.pkg
+1. Open the "Mac" folder and double-click KERV_v1.1_Mac.pkg
 2. macOS says the file was "Not Opened" because it is not notarized.
    This is normal. Click "Done" (do NOT move it to the Trash).
 3. Open System Settings > Privacy & Security.
-   Scroll down to "Security": you will see that KERV_v1.0_Mac.pkg was
+   Scroll down to "Security": you will see that KERV_v1.1_Mac.pkg was
    blocked. Click "Open Anyway" and enter your Mac password.
    (On older macOS: right-click the .pkg > Open > Open.)
 4. The KERV installer opens: Continue > Install, enter your password,
@@ -116,9 +116,11 @@ EDITOR
 - PADS: 16 pads with Volume and Pan. Pads 1 to 16 = MIDI notes 36 to 51.
 - SOUND CONTROLS: Pitch, Attack, Decay, Release.
   SOUND EFFECTS: Reverb, Delay, Filter. RESET puts them back to default.
-- SEQUENCER: 16 steps with a Kompa groove. It follows your DAW's tempo
-  and play button. Click a step; right-click (or Shift) for an accent.
-  KOMPA GROOVE loads the default pattern.
+- EXPANSION: add new sound banks. Buy an expansion on kimyondabeat.com,
+  click IMPORT EXPANSION and choose the .kervx file you downloaded.
+  Its sounds show up in the library (in their categories) and its kits
+  in the KIT menu. Installed in Documents\KERV\Expansions.
+  REMOVE takes an expansion out; you can import it again later.
 - QUICK MIX: volume, pan, mute and solo for every pad, plus Channel FX
   for the selected pad: 3-band EQ, Compressor, Saturation.
 - LAYER: stack a second sound on a pad, with Blend, Layer Pitch and Offset.
@@ -136,4 +138,4 @@ SETTINGS
 
 
 -----------------------------------------------------------------
-KERV v1.0 (c) kimyondabeat. All rights reserved.
+KERV v1.1 (c) kimyondabeat. All rights reserved.

@@ -71,15 +71,6 @@ public:
     void resetSoundControls (int pad);
     void resetChannelFx (int pad);
 
-    // ---- Sequencer ----
-    int getStep (int pad, int step) const { return pattern[(size_t) pad][(size_t) step].load(); }
-    void setStep (int pad, int step, int value) { pattern[(size_t) pad][(size_t) step].store ((uint8_t) value); }
-    void clearPattern();
-    void loadDefaultPattern();
-    int getPlayingStep() const { return playingStep.load(); }
-    void setInternalPlay (bool shouldPlay) { internalPlay.store (shouldPlay); }
-    bool getInternalPlay() const { return internalPlay.load(); }
-
     // ---- Kits ----
     std::unique_ptr<juce::XmlElement> createPresetXml (const juce::String& name) const;
     void applyPresetXml (const juce::XmlElement&, bool includeParameters = true);
@@ -126,7 +117,7 @@ private:
     void chokeClass (int cls);
     void renderVoices (int from, int to);
     void processPadBuses (juce::AudioBuffer<float>& out, int start, int num);
-    void collectSequencerEvents (int numSamples);
+    void readTempo();
     void timerCallback() override;
 
     std::array<SamplePtr, numPads> padSamples, layerSamples;
@@ -155,10 +146,7 @@ private:
     int delayWrite = 0;
     float delayDampL = 0.0f, delayDampR = 0.0f;
 
-    std::array<std::array<std::atomic<uint8_t>, numSteps>, numPads> pattern {};
-    std::atomic<int> playingStep { -1 };
-    std::atomic<bool> internalPlay { false };
-    double internalPpq = 0.0, currentBpm = 100.0;
+    double currentBpm = 100.0;
     std::vector<Event> events;
 
     std::array<PadParams, numPads> pp {};

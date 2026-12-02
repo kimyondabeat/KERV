@@ -234,7 +234,8 @@ void LibraryPanel::refreshList()
         if (main.category >= 0 && s->category != main.category) continue;
         if (main.category == CategoryList::favourites && ! main.isFavourite (s->id)) continue;
         if (needle.isNotEmpty() && ! s->name.toLowerCase().contains (needle)
-            && ! categoryName (s->category).toLowerCase().contains (needle)) continue;
+            && ! categoryName (s->category).toLowerCase().contains (needle)
+            && ! s->expansion.toLowerCase().contains (needle)) continue;
         shown.push_back (s);
     }
 
@@ -301,7 +302,8 @@ void LibraryPanel::paintListBoxItem (int row, juce::Graphics& g, int w, int h, b
     auto tag = r.removeFromRight (84);
     g.setColour (faint);
     g.setFont (font (10.5f));
-    g.drawText (categoryName (s->category).toUpperCase(), tag, juce::Justification::centredRight);
+    g.drawText (s->expansion.isNotEmpty() ? s->expansion.toUpperCase() : categoryName (s->category).toUpperCase(), tag,
+                juce::Justification::centredRight, true);
 
     g.setColour (fits ? text : text.withAlpha (0.45f));
     g.setFont (font (13.0f, sel));
@@ -435,7 +437,7 @@ MainView::MainView (KervProcessor& p, std::function<void (float)> scaleCallback)
     : processor (p), onScale (std::move (scaleCallback)),
       master (p.apvts, "master", "Master", false),
       categoryList (*this), library (*this), controls (*this), kitView (*this),
-      padsPanel (*this), seqPanel (*this), mixPanel (*this), layerPanel (*this)
+      padsPanel (*this), expPanel (*this), mixPanel (*this), layerPanel (*this)
 {
     juce::PropertiesFile::Options o;
     o.applicationName = "KERV";
@@ -465,12 +467,12 @@ MainView::MainView (KervProcessor& p, std::function<void (float)> scaleCallback)
 
     for (auto* c : std::initializer_list<juce::Component*> { &presetBox, &prevPreset, &nextPreset, &saveButton, &newButton,
                                                              &randomButton, &settingsButton, &master, &categoryList, &library,
-                                                             &controls, &homeButton, &editorButton, &kitView, &padsTab, &seqTab,
-                                                             &mixTab, &layerTab, &padsPanel, &seqPanel, &mixPanel, &layerPanel })
+                                                             &controls, &homeButton, &editorButton, &kitView, &padsTab, &expTab,
+                                                             &mixTab, &layerTab, &padsPanel, &expPanel, &mixPanel, &layerPanel })
         addAndMakeVisible (c);
 
     int tabIndex = 0;
-    for (auto* t : { &padsTab, &seqTab, &mixTab, &layerTab })
+    for (auto* t : { &padsTab, &expTab, &mixTab, &layerTab })
     {
         t->setClickingTogglesState (true);
         t->setRadioGroupId (77);
@@ -483,7 +485,7 @@ MainView::MainView (KervProcessor& p, std::function<void (float)> scaleCallback)
         t->setRadioGroupId (78);
     }
     homeButton.setTooltip ("HOME: your kit, drawn like a real drum set");
-    editorButton.setTooltip ("EDITOR: library, pads, sequencer, mix and layers");
+    editorButton.setTooltip ("EDITOR: library, pads, expansions, mix and layers");
     homeButton.onClick = [this] { setHome (true); };
     editorButton.onClick = [this] { setHome (false); };
 
@@ -506,8 +508,18 @@ void MainView::buildPresetMenu()
     userPresetFiles = Presets::userPresets();
     int id = 1;
     presetBox.addSectionHeading ("KERV KITS");
+    juce::String section;
     for (const auto& f : factoryPresets)
+    {
+        const auto exp = f->getStringAttribute ("expansion");
+        if (exp != section)
+        {
+            presetBox.addSeparator();
+            presetBox.addSectionHeading (exp.toUpperCase());
+            section = exp;
+        }
         presetBox.addItem (f->getStringAttribute ("name"), id++);
+    }
     if (! userPresetFiles.isEmpty())
     {
         presetBox.addSeparator();
@@ -618,8 +630,8 @@ void MainView::showSettings()
             applyColours (r - 200);
         else if (r == 1)
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::NoIcon, "KERV",
-                "KERV - Kompa Drum Engine v1.0\nby kimyondabeat\n\n16 pads  -  12 drum categories  -  16-step Kompa sequencer\n"
-                "Pads 1 to 16 = MIDI notes 36 to 51.\nThe sequencer follows your DAW's tempo and play button.");
+                "KERV - Kompa Drum Engine v1.1\nby kimyondabeat\n\n16 pads  -  12 drum categories  -  sound expansions\n"
+                "Pads 1 to 16 = MIDI notes 36 to 51.\nGet new sound banks on kimyondabeat.com.");
     });
 }
 
@@ -627,7 +639,7 @@ void MainView::showTab (int tab)
 {
     currentTab = tab;
     padsPanel.setVisible (! homeMode && tab == 0);
-    seqPanel.setVisible (! homeMode && tab == 1);
+    expPanel.setVisible (! homeMode && tab == 1);
     mixPanel.setVisible (! homeMode && tab == 2);
     layerPanel.setVisible (! homeMode && tab == 3);
 }
@@ -638,7 +650,7 @@ void MainView::setHome (bool home)
     homeButton.setToggleState (home, juce::dontSendNotification);
     editorButton.setToggleState (! home, juce::dontSendNotification);
     kitView.setVisible (home);
-    for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &library, &controls, &padsTab, &seqTab, &mixTab, &layerTab })
+    for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &library, &controls, &padsTab, &expTab, &mixTab, &layerTab })
         c->setVisible (! home);
     showTab (currentTab);
     repaint();
@@ -664,7 +676,6 @@ void MainView::selectPad (int pad)
     layerPanel.padChanged();
     library.showSample (processor.getPadSample (selectedPad));
     padsPanel.repaint();
-    seqPanel.repaint();
     mixPanel.repaint();
     kitView.repaint();
 }
@@ -734,9 +745,19 @@ void MainView::kitChanged()
     library.showSample (processor.getPadSample (selectedPad));
     library.repaint();
     padsPanel.repaint();
-    seqPanel.repaint();
     mixPanel.repaint();
     kitView.repaint();
+}
+
+void MainView::expansionsChanged()
+{
+    libraryRevision = Library::get().getRevision();
+    factoryPresets = Presets::factory();
+    buildPresetMenu();
+    categoryList.repaint();
+    library.refreshList();
+    layerPanel.padChanged();
+    expPanel.refresh();
 }
 
 void MainView::tick()
@@ -756,8 +777,8 @@ void MainView::tick()
         repaint (trigBounds);
 
     padsPanel.refresh();
-    if (seqPanel.isVisible())
-        seqPanel.refresh();
+    if (Library::get().getRevision() != libraryRevision)
+        expansionsChanged();
     if (library.message.isNotEmpty() && juce::Time::getMillisecondCounter() - library.messageTime > 2500)
     {
         library.message = {};
@@ -791,7 +812,7 @@ void MainView::paint (juce::Graphics& g)
     g.setFont (font (10.0f, true));
     g.drawText ("KIT", 296, 14, 80, 12, juce::Justification::left);
 
-    // TRIG light: flashes on every hit (MIDI, sequencer or click)
+    // TRIG light: flashes on every hit (MIDI or click)
     const auto dot = juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ (float) trigBounds.getCentreX(), trigBounds.getY() + 12.0f });
     if (trigLevel > 0.01f)
     {
@@ -843,14 +864,14 @@ void MainView::resized()
 
     auto bottom = juce::Rectangle<int> (8, 484, baseW - 16, baseH - 492);
     auto tabs = bottom.removeFromTop (28);
-    for (auto* t : { &padsTab, &seqTab, &mixTab, &layerTab })
+    for (auto* t : { &padsTab, &expTab, &mixTab, &layerTab })
     {
         t->setBounds (tabs.removeFromLeft (120));
         tabs.removeFromLeft (6);
     }
     bottom.removeFromTop (6);
     padsPanel.setBounds (bottom);
-    seqPanel.setBounds (bottom);
+    expPanel.setBounds (bottom);
     mixPanel.setBounds (bottom);
     layerPanel.setBounds (bottom);
 }

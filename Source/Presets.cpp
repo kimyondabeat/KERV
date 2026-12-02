@@ -56,14 +56,19 @@ std::vector<std::unique_ptr<juce::XmlElement>> Presets::factory()
     out.push_back (toXml ({ "Zouk Love", { {
         { Kick, "Kick (Deep)" }, { Snare, "Snare (Claque)" }, { Rim, "Rim (Woodshot)" }, { Clap, "Clap (KoutMen)" },
         { Hihat, "HiHat (Fofile)" }, { Cymbal, "Cymb (Crashy)" }, { Crash, "Crash (Blaze)" }, { Conga, "Conga (Pilon)" },
-        { Cowbell, "" }, { Percs, "Percs (Claqueur)" }, { Tom, "Zouk Tom (Rasin)" }, { FX, "FX (Cap)" },
+        { Cowbell, "Cowbell (Sonnet)" }, { Percs, "Percs (Claqueur)" }, { Tom, "Zouk Tom (Rasin)" }, { FX, "FX (Cap)" },
         { Conga, "Conga (Bembe)" }, { Cymbal, "Cymb Op (Rush)" }, { FX, "FX (Clap)" }, { FX, "FX (Ye)" } } } }));
 
     out.push_back (toXml ({ "kimyondabeat", { {
-        { Kick, "Kick (Hard)" }, { Snare, "Snare (Sek)" }, { Rim, "" }, { Clap, "Clap (Souflet)" },
+        { Kick, "Kick (Hard)" }, { Snare, "Snare (Sek)" }, { Rim, "Rim (Kraket)" }, { Clap, "Clap (Souflet)" },
         { Hihat, "Op Hat (Breeze)" }, { Cymbal, "Cymb (Sizzle)" }, { Crash, "Crash (Thunder)" }, { Conga, "Siye (Raspa)" },
         { Cowbell, "Cowbell (TicTac)" }, { Percs, "Percs (Zestful)" }, { Tom, "Zouk Tom (Rasin)" }, { FX, "FX (Glitch)" },
         { Conga, "Conga (Ritual)" }, { Cymbal, "Cymb Op (Bloom)" }, { FX, "FX (Crash)" }, { Tom, "Zouk Tom (Chaleur)" } } } }));
+
+    // kits that come with the installed expansions (they carry an "expansion" attribute)
+    for (const auto& x : Library::get().expansions())
+        for (const auto& kit : x.kits)
+            out.push_back (std::make_unique<juce::XmlElement> (*kit));
 
     return out;
 }

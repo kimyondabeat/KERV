@@ -149,137 +149,156 @@ void PadsPanel::refresh()
 }
 
 // ===========================================================================
-// Step sequencer
-StepGrid::StepGrid (MainView& m) : main (m) {}
+// Expansions
+namespace { const juce::URL shopUrl ("https://kimyondabeat.com/#expansions"); }
 
-bool StepGrid::cellAt (juce::Point<int> pt, int& pad, int& step) const
+ExpansionPanel::ExpansionPanel (MainView& m) : main (m)
 {
-    const float rowH = getHeight() / (float) numPads;
-    const float cellW = (getWidth() - labelW) / (float) numSteps;
-    pad = (int) (pt.y / rowH);
-    step = (int) ((pt.x - labelW) / cellW);
-    return pad >= 0 && pad < numPads && pt.x >= labelW && step >= 0 && step < numSteps;
-}
+    list.setModel (this);
+    list.setRowHeight (46);
+    list.setOutlineThickness (0);
+    list.setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
 
-void StepGrid::paint (juce::Graphics& g)
-{
-    const float rowH = getHeight() / (float) numPads;
-    const float cellW = (getWidth() - labelW) / (float) numSteps;
-    const int playing = main.processor.getPlayingStep();
+    importButton.setTooltip ("Add a sound bank you bought (.kervx file)");
+    shopButton.setTooltip ("Buy more sound banks on kimyondabeat.com");
+    folderButton.setTooltip ("Show the folder where your expansions are installed");
+    removeButton.setTooltip ("Remove the selected expansion from KERV");
 
-    for (int p = 0; p < numPads; ++p)
-    {
-        const float y = p * rowH;
-        const bool sel = main.selectedPad == p;
-        auto label = juce::Rectangle<float> (0, y, (float) labelW - 6, rowH).reduced (0, 1);
-        g.setColour (sel ? primary.withAlpha (0.35f) : panel2.withAlpha (0.6f));
-        g.fillRoundedRectangle (label, 3.0f);
-        g.setColour (sel ? text : dim);
-        g.setFont (font (juce::jmin (11.0f, rowH * 0.78f), sel));
-        const auto s = main.processor.getPadSample (p);
-        g.drawText (juce::String (p + 1).paddedLeft ('0', 2) + "  " + (s ? s->name : juce::String ("-")),
-                    label.reduced (6, 0).toNearestInt(), juce::Justification::centredLeft);
+    importButton.onClick = [this] { importFile(); };
+    shopButton.onClick = [] { shopUrl.launchInDefaultBrowser(); };
+    folderButton.onClick = [] { Library::expansionsFolder().startAsProcess(); };
+    removeButton.onClick = [this] { removeSelected(); };
 
-        for (int st = 0; st < numSteps; ++st)
-        {
-            auto c = juce::Rectangle<float> (labelW + st * cellW, y, cellW, rowH).reduced (1.5f, 1.0f);
-            const int v = main.processor.getStep (p, st);
-            juce::Colour col = (st / 4) % 2 == 0 ? panel2 : panel2.brighter (0.06f);
-            if (v == 1) col = primary;
-            if (v == 2) col = accent;
-            if (st == playing) col = col.brighter (v ? 0.25f : 0.35f);
-            g.setColour (col);
-            g.fillRoundedRectangle (c, 2.5f);
-        }
-    }
-
-    if (playing >= 0)
-    {
-        g.setColour (accent.withAlpha (0.9f));
-        g.fillRect (labelW + playing * cellW + 1.5f, (float) getHeight() - 2.0f, cellW - 3.0f, 2.0f);
-    }
-}
-
-void StepGrid::mouseDown (const juce::MouseEvent& e)
-{
-    int pad, step;
-    if (e.x < labelW)
-    {
-        const int row = (int) (e.y / (getHeight() / (float) numPads));
-        if (row >= 0 && row < numPads)
-        {
-            main.selectPad (row);
-            main.processor.triggerPad (row, 0.9f);
-        }
-        return;
-    }
-    if (! cellAt (e.getPosition(), pad, step))
-        return;
-
-    const int cur = main.processor.getStep (pad, step);
-    paintValue = (e.mods.isRightButtonDown() || e.mods.isShiftDown()) ? (cur == 2 ? 1 : 2) : (cur == 0 ? 1 : 0);
-    main.processor.setStep (pad, step, paintValue);
-    lastPad = pad; lastStep = step;
-    repaint();
-}
-
-void StepGrid::mouseDrag (const juce::MouseEvent& e)
-{
-    int pad, step;
-    if (e.mouseDownPosition.x < labelW || ! cellAt (e.getPosition(), pad, step))
-        return;
-    if (pad == lastPad && step == lastStep)
-        return;
-    main.processor.setStep (pad, step, paintValue);
-    lastPad = pad; lastStep = step;
-    repaint();
-}
-
-SequencerPanel::SequencerPanel (MainView& m) : main (m), grid (m)
-{
-    playButton.setClickingTogglesState (true);
-    playButton.onClick = [this] { main.processor.setInternalPlay (playButton.getToggleState()); };
-    playButton.setTooltip ("Play the pattern on its own. Inside your DAW it plays with the song.");
-    clearButton.onClick = [this] { main.processor.clearPattern(); grid.repaint(); };
-    defaultButton.setTooltip ("Load the default Kompa groove");
-    defaultButton.onClick = [this] { main.processor.loadDefaultPattern(); grid.repaint(); };
-
-    for (auto* c : std::initializer_list<juce::Component*> { &playButton, &clearButton, &defaultButton, &grid })
+    for (auto* c : std::initializer_list<juce::Component*> { &importButton, &shopButton, &folderButton, &removeButton, &list })
         addAndMakeVisible (c);
+    refresh();
 }
 
-void SequencerPanel::paint (juce::Graphics& g)
+void ExpansionPanel::refresh()
+{
+    items = Library::get().expansions();
+    list.updateContent();
+    list.repaint();
+    updateButtons();
+    repaint();
+}
+
+void ExpansionPanel::updateButtons()
+{
+    removeButton.setEnabled (juce::isPositiveAndBelow (list.getSelectedRow(), (int) items.size()));
+}
+
+void ExpansionPanel::paint (juce::Graphics& g)
 {
     drawBox (g, getLocalBounds().toFloat());
 
-    auto gb = grid.getBounds();
-    const float cellW = (gb.getWidth() - StepGrid::labelW) / (float) numSteps;
-    g.setFont (font (9.5f, true));
-    for (int s = 0; s < numSteps; ++s)
+    auto lb = list.getBounds();
+    if (items.empty())
     {
-        g.setColour (s % 4 == 0 ? accent : faint);
-        g.drawText (juce::String (s + 1), juce::Rectangle<float> (gb.getX() + StepGrid::labelW + s * cellW, (float) gb.getY() - 12, cellW, 11).toNearestInt(),
-                    juce::Justification::centred);
+        g.setColour (dim);
+        g.setFont (font (15.0f, true));
+        g.drawText ("No expansions installed yet", lb.removeFromTop (lb.getHeight() / 2 + 6), juce::Justification::centredBottom);
+        g.setColour (faint);
+        g.setFont (font (12.5f));
+        g.drawText ("Get new sound banks on kimyondabeat.com, then click IMPORT EXPANSION and pick the .kervx file.",
+                    lb.withTrimmedTop (10).removeFromTop (20), juce::Justification::centredTop);
+    }
+
+    if (status.isNotEmpty())
+    {
+        g.setColour (accent);
+        g.setFont (font (12.0f));
+        g.drawText (status, getLocalBounds().reduced (14, 8).removeFromTop (30).withTrimmedLeft (560), juce::Justification::centredRight, true);
     }
 }
 
-void SequencerPanel::resized()
+void ExpansionPanel::resized()
 {
     auto r = getLocalBounds().reduced (12, 8);
     auto bar = r.removeFromTop (30);
-    playButton.setBounds (bar.removeFromLeft (80).reduced (0, 2));
+    importButton.setBounds (bar.removeFromLeft (160).reduced (0, 2));
     bar.removeFromLeft (8);
-    clearButton.setBounds (bar.removeFromLeft (70).reduced (0, 2));
+    shopButton.setBounds (bar.removeFromLeft (140).reduced (0, 2));
     bar.removeFromLeft (8);
-    defaultButton.setBounds (bar.removeFromLeft (130).reduced (0, 2));
-    r.removeFromTop (16);
-    grid.setBounds (r);
+    folderButton.setBounds (bar.removeFromLeft (120).reduced (0, 2));
+    bar.removeFromLeft (8);
+    removeButton.setBounds (bar.removeFromLeft (90).reduced (0, 2));
+    r.removeFromTop (10);
+    list.setBounds (r);
 }
 
-void SequencerPanel::refresh()
+void ExpansionPanel::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool selected)
 {
-    playButton.setButtonText (main.processor.getInternalPlay() ? "STOP" : "PLAY");
-    grid.repaint();
+    if (row < 0 || row >= (int) items.size())
+        return;
+    const auto& x = items[(size_t) row];
+    auto r = juce::Rectangle<int> (0, 0, w, h).reduced (2, 3);
+
+    g.setColour (selected ? primary.withAlpha (0.28f) : panel2.withAlpha (0.6f));
+    g.fillRoundedRectangle (r.toFloat(), 8.0f);
+
+    auto icon = r.removeFromLeft (h).toFloat().reduced (8.0f);
+    g.setColour (primary);
+    g.fillRoundedRectangle (icon, 6.0f);
+    g.setColour (onPrimary);
+    g.setFont (font (16.0f, true));
+    g.drawText (x.name.substring (0, 1).toUpperCase(), icon, juce::Justification::centred);
+
+    auto info = r.removeFromRight (260).reduced (12, 0);
+    g.setColour (dim);
+    g.setFont (font (12.0f));
+    g.drawText (juce::String (x.numSounds) + " sounds  -  " + juce::String ((int) x.kits.size()) + (x.kits.size() == 1 ? " kit" : " kits")
+                    + "  -  v" + x.version, info, juce::Justification::centredRight);
+
+    r.removeFromLeft (4);
+    g.setColour (text);
+    g.setFont (font (14.0f, true));
+    g.drawText (x.name, r.removeFromTop (r.getHeight() / 2).withTrimmedTop (2), juce::Justification::bottomLeft, true);
+    g.setColour (faint);
+    g.setFont (font (11.5f));
+    g.drawText ("by " + x.author, r, juce::Justification::topLeft, true);
+}
+
+void ExpansionPanel::importFile()
+{
+    chooser = std::make_unique<juce::FileChooser> ("Choose a KERV expansion",
+                                                   juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Downloads"),
+                                                   juce::String ("*") + Library::expansionExtension + ";*.zip");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this] (const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (! file.existsAsFile())
+            return;
+        status = "Installing " + file.getFileName() + "...";
+        repaint();
+
+        juce::String message;
+        const bool ok = Library::get().importExpansion (file, message);
+        status = ok ? message + " installed" : juce::String();
+        main.expansionsChanged();
+        if (! ok)
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "EXPANSION", message, "OK", this);
+    });
+}
+
+void ExpansionPanel::removeSelected()
+{
+    const int row = list.getSelectedRow();
+    if (! juce::isPositiveAndBelow (row, (int) items.size()))
+        return;
+    const auto name = items[(size_t) row].name;
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "REMOVE EXPANSION",
+        "Remove \"" + name + "\" from KERV?\nYou can import the .kervx file again later.", "REMOVE", "CANCEL", this,
+        juce::ModalCallbackFunction::create ([this, name] (int result)
+        {
+            if (result == 0)
+                return;
+            Library::get().removeExpansion (name);
+            status = name + " removed";
+            list.deselectAllRows();
+            main.expansionsChanged();
+        }));
 }
 
 // ===========================================================================

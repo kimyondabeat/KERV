@@ -1,6 +1,7 @@
 #include "DebugLog.h"
 #include "Library.h"
 #include "BinaryData.h"
+#include <algorithm>
 
 namespace
 {
@@ -71,9 +72,9 @@ SamplePtr Library::decode (juce::AudioFormatManager& fm, std::unique_ptr<juce::I
     return s;
 }
 
-const Library& Library::get()
+Library& Library::get()
 {
-    static const Library lib;
+    static Library lib;
     return lib;
 }
 
@@ -110,10 +111,19 @@ Library::Library()
         if (auto s = decode (fm, std::make_unique<juce::MemoryInputStream> (data, (size_t) size, false), id, name, e.category))
             samples.push_back (std::move (s));
     }
+
+    scanExpansions();
+}
+
+std::vector<SamplePtr> Library::all() const
+{
+    const juce::ScopedLock sl (lock);
+    return samples;
 }
 
 SamplePtr Library::find (const juce::String& id) const
 {
+    const juce::ScopedLock sl (lock);
     for (const auto& s : samples)
         if (s->id == id)
             return s;
@@ -122,9 +132,179 @@ SamplePtr Library::find (const juce::String& id) const
 
 std::vector<SamplePtr> Library::inCategory (int category) const
 {
+    const juce::ScopedLock sl (lock);
     std::vector<SamplePtr> out;
     for (const auto& s : samples)
         if (s->category == category)
             out.push_back (s);
     return out;
+}
+
+// ===========================================================================
+// Expansions
+juce::File Library::expansionsFolder()
+{
+    auto dir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("KERV").getChildFile ("Expansions");
+    dir.createDirectory();
+    return dir;
+}
+
+std::vector<Expansion> Library::expansions() const
+{
+    const juce::ScopedLock sl (lock);
+    return installed;
+}
+
+void Library::scanExpansions()
+{
+    auto dirs = expansionsFolder().findChildFiles (juce::File::findDirectories, false);
+    dirs.sort();
+    for (const auto& d : dirs)
+        if (d.getChildFile ("expansion.xml").existsAsFile())
+            loadExpansion (d);
+}
+
+void Library::loadExpansion (const juce::File& folder)
+{
+    auto manifest = juce::XmlDocument::parse (folder.getChildFile ("expansion.xml"));
+    if (manifest == nullptr || ! manifest->hasTagName ("KERVEXPANSION"))
+        return;
+
+    Expansion x;
+    x.name = manifest->getStringAttribute ("name", folder.getFileName()).trim();
+    x.author = manifest->getStringAttribute ("author", "kimyondabeat");
+    x.version = manifest->getStringAttribute ("version", "1.0");
+    x.url = manifest->getStringAttribute ("url");
+    x.folder = folder;
+    KERV_LOG ("Library: loading expansion");
+
+    juce::AudioFormatManager fm;
+    fm.registerBasicFormats();
+    std::vector<SamplePtr> added;
+
+    for (int c = 0; c < numCategories; ++c)
+    {
+        auto dir = folder.getChildFile ("Sounds").getChildFile (categories[(size_t) c].key);
+        auto files = dir.findChildFiles (juce::File::findFiles, false, "*.wav;*.flac;*.aif;*.aiff;*.mp3;*.ogg");
+        files.sort();
+        for (const auto& f : files)
+        {
+            auto name = f.getFileNameWithoutExtension();
+            auto id = juce::String (categories[(size_t) c].key) + "/" + name;
+            if (find (id) != nullptr) // same name as another sound: keep both
+            {
+                name << " [" << x.name << "]";
+                id = juce::String (categories[(size_t) c].key) + "/" + name;
+            }
+            if (auto s = decode (fm, f.createInputStream(), id, name, c))
+            {
+                auto tagged = std::make_shared<SampleData> (*s);
+                tagged->expansion = x.name;
+                added.push_back (std::move (tagged));
+            }
+        }
+    }
+    x.numSounds = (int) added.size();
+
+    auto kitFiles = folder.getChildFile ("Kits").findChildFiles (juce::File::findFiles, false, "*.kervpreset");
+    kitFiles.sort();
+    for (const auto& f : kitFiles)
+        if (auto kit = juce::XmlDocument::parse (f))
+            if (kit->hasTagName ("KERVPRESET"))
+            {
+                if (! kit->hasAttribute ("name"))
+                    kit->setAttribute ("name", f.getFileNameWithoutExtension());
+                kit->setAttribute ("expansion", x.name);
+                x.kits.push_back (std::shared_ptr<const juce::XmlElement> (kit.release()));
+            }
+
+    const juce::ScopedLock sl (lock);
+    samples.insert (samples.end(), added.begin(), added.end());
+    installed.push_back (std::move (x));
+    ++revision;
+}
+
+bool Library::importExpansion (const juce::File& kervx, juce::String& message)
+{
+    juce::ZipFile zip (kervx);
+    if (zip.getNumEntries() == 0)
+    {
+        message = "This file is not a KERV expansion.";
+        return false;
+    }
+
+    // expansion.xml can be at the top of the zip or inside one folder
+    juce::String root;
+    bool found = false;
+    for (int i = 0; i < zip.getNumEntries() && ! found; ++i)
+    {
+        const auto path = zip.getEntry (i)->filename.replaceCharacter ('\\', '/');
+        if (path == "expansion.xml" || (path.endsWith ("/expansion.xml") && path.upToLastOccurrenceOf ("/", false, false).indexOfChar ('/') < 0))
+        {
+            root = path.upToLastOccurrenceOf ("expansion.xml", false, false);
+            found = true;
+        }
+    }
+    if (! found)
+    {
+        message = "This file is not a KERV expansion (expansion.xml is missing).";
+        return false;
+    }
+
+    auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("KERV-import-" + juce::String (juce::Random::getSystemRandom().nextInt64()));
+    temp.createDirectory();
+    const auto result = zip.uncompressTo (temp, true);
+    auto source = root.isEmpty() ? temp : temp.getChildFile (root.dropLastCharacters (1));
+    if (result.failed() || ! source.getChildFile ("expansion.xml").existsAsFile())
+    {
+        temp.deleteRecursively();
+        message = "Could not unpack the expansion: " + result.getErrorMessage();
+        return false;
+    }
+
+    auto manifest = juce::XmlDocument::parse (source.getChildFile ("expansion.xml"));
+    if (manifest == nullptr || ! manifest->hasTagName ("KERVEXPANSION"))
+    {
+        temp.deleteRecursively();
+        message = "This file is not a KERV expansion.";
+        return false;
+    }
+    const auto name = manifest->getStringAttribute ("name", kervx.getFileNameWithoutExtension()).trim();
+    const auto folderName = juce::File::createLegalFileName (name);
+
+    // installing the same expansion again replaces it (an update)
+    removeExpansion (name);
+
+    auto dest = expansionsFolder().getChildFile (folderName);
+    dest.deleteRecursively();
+    const bool moved = source.copyDirectoryTo (dest);
+    temp.deleteRecursively();
+    if (! moved)
+    {
+        message = "Could not copy the expansion to " + dest.getFullPathName();
+        return false;
+    }
+
+    loadExpansion (dest);
+    message = name;
+    return true;
+}
+
+bool Library::removeExpansion (const juce::String& name)
+{
+    juce::File folder;
+    {
+        const juce::ScopedLock sl (lock);
+        auto it = std::find_if (installed.begin(), installed.end(), [&] (const Expansion& x) { return x.name == name; });
+        if (it == installed.end())
+            return false;
+        folder = it->folder;
+        installed.erase (it);
+        // pads that use these sounds keep them until the kit changes (shared pointers)
+        samples.erase (std::remove_if (samples.begin(), samples.end(), [&] (const SamplePtr& s) { return s->expansion == name; }),
+                       samples.end());
+        ++revision;
+    }
+    folder.deleteRecursively();
+    return true;
 }

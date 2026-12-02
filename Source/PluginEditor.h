@@ -141,32 +141,31 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-class StepGrid : public juce::Component
+// EXPANSION: sound banks bought on the site (.kervx files). Import, list, remove.
+class ExpansionPanel : public juce::Component,
+                       private juce::ListBoxModel
 {
 public:
-    explicit StepGrid (MainView&);
-    void paint (juce::Graphics&) override;
-    void mouseDown (const juce::MouseEvent&) override;
-    void mouseDrag (const juce::MouseEvent&) override;
-    static constexpr int labelW = 132;
-private:
-    bool cellAt (juce::Point<int>, int& pad, int& step) const;
-    MainView& main;
-    int paintValue = 1;
-    int lastPad = -1, lastStep = -1;
-};
-
-class SequencerPanel : public juce::Component
-{
-public:
-    explicit SequencerPanel (MainView&);
+    explicit ExpansionPanel (MainView&);
     void paint (juce::Graphics&) override;
     void resized() override;
     void refresh();
+
 private:
+    int getNumRows() override { return (int) items.size(); }
+    void paintListBoxItem (int row, juce::Graphics&, int w, int h, bool selected) override;
+    void selectedRowsChanged (int) override { updateButtons(); }
+    void importFile();
+    void removeSelected();
+    void updateButtons();
+
     MainView& main;
-    juce::TextButton playButton { "PLAY" }, clearButton { "CLEAR" }, defaultButton { "KOMPA GROOVE" };
-    StepGrid grid;
+    juce::TextButton importButton { "IMPORT EXPANSION" }, shopButton { "GET EXPANSIONS" },
+                     folderButton { "OPEN FOLDER" }, removeButton { "REMOVE" };
+    juce::ListBox list;
+    std::vector<Expansion> items;
+    std::unique_ptr<juce::FileChooser> chooser;
+    juce::String status;
 };
 
 // ---------------------------------------------------------------------------
@@ -287,6 +286,7 @@ public:
     bool assignToPad (int pad, SamplePtr);
     void stepPadSound (int pad, int delta);
     void kitChanged();
+    void expansionsChanged(); // after an import or a removal
     void openPadInLibrary (int pad);   // EDITOR + the pad's category
     void setHome (bool home);
     void applyColours (int palette);
@@ -313,9 +313,10 @@ private:
     ControlsPanel controls;
     juce::TextButton homeButton { "HOME" }, editorButton { "EDITOR" };
     KitView kitView;
-    juce::TextButton padsTab { "PADS" }, seqTab { "SEQUENCER" }, mixTab { "QUICK MIX" }, layerTab { "LAYER" };
+    juce::TextButton padsTab { "PADS" }, expTab { "EXPANSION" }, mixTab { "QUICK MIX" }, layerTab { "LAYER" };
     PadsPanel padsPanel;
-    SequencerPanel seqPanel;
+    ExpansionPanel expPanel;
+    int libraryRevision = 0;
     MixPanel mixPanel;
     LayerPanel layerPanel;
     juce::String shownPresetName;

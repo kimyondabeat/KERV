@@ -6,7 +6,7 @@ Unicode true
 !define APPNAME   "KERV"
 !define FULLNAME  "KERV - Kompa Drum Engine"
 !define COMPANY   "kimyondabeat"
-!define VERSION   "1.0.0"
+!define VERSION   "1.1.0"
 !ifndef SRC
   !define SRC "..\stage\KERV"
 !endif
@@ -14,7 +14,7 @@ Unicode true
 
 Name "${FULLNAME}"
 !ifndef OUTFILE
-  !define OUTFILE "..\KERV_v1.0_Setup.exe"
+  !define OUTFILE "..\KERV_v1.1_Setup.exe"
 !endif
 OutFile "${OUTFILE}"
 !ifdef NOADMIN
@@ -31,9 +31,9 @@ OutFile "${OUTFILE}"
   RequestExecutionLevel admin
 !endif
 SetCompressor /SOLID lzma
-BrandingText "KERV v1.0  -  by kimyondabeat"
+BrandingText "KERV v1.1  -  by kimyondabeat"
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey "ProductName" "${FULLNAME}"
 VIAddVersionKey "CompanyName" "${COMPANY}"
 VIAddVersionKey "FileVersion" "${VERSION}"
@@ -52,7 +52,7 @@ VIAddVersionKey "LegalCopyright" "(c) ${COMPANY}"
 !define MUI_ABORTWARNING
 
 !define MUI_WELCOMEPAGE_TITLE "Welcome to KERV"
-!define MUI_WELCOMEPAGE_TEXT "This will install KERV - Kompa Drum Engine v1.0 on your computer.$\r$\n$\r$\n- The KERV VST3 plugin, for any DAW that supports VST3 instruments$\r$\n- The KERV desktop app, to play KERV without a DAW$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "This will install KERV - Kompa Drum Engine v1.1 on your computer.$\r$\n$\r$\n- The KERV VST3 plugin, for any DAW that supports VST3 instruments$\r$\n- The KERV desktop app, to play KERV without a DAW$\r$\n$\r$\nClick Next to continue."
 !define MUI_COMPONENTSPAGE_SMALLDESC
 !define MUI_FINISHPAGE_TITLE "KERV is installed"
 !define MUI_FINISHPAGE_TEXT "Open your DAW and rescan your plugins to find KERV.$\r$\n$\r$\nThe VST3 plugin is in:$\r$\n${VST3SHOW}\KERV.vst3"

@@ -93,7 +93,6 @@ KervProcessor::KervProcessor()
     KERV_LOG ("ctor: loading default kit");
     auto factory = Presets::factory();
     applyPresetXml (*factory.front());
-    loadDefaultPattern();
     startTimerHz (2);
     KERV_LOG ("ctor: done");
 }
@@ -199,7 +198,6 @@ void KervProcessor::prepareToPlay (double sampleRate, int)
     delayWrite = 0;
     delayDampL = delayDampR = 0.0f;
 
-    internalPpq = 0.0;
     events.reserve (2048);
 }
 
@@ -266,23 +264,6 @@ void KervProcessor::resetChannelFx (int pad)
 {
     for (auto* id : channelFxIds)
         resetParam (apvts, pid (pad, id));
-}
-
-void KervProcessor::clearPattern()
-{
-    for (auto& row : pattern)
-        for (auto& s : row)
-            s.store (0);
-}
-
-void KervProcessor::loadDefaultPattern()
-{
-    for (int p = 0; p < numPads; ++p)
-        for (int s = 0; s < numSteps; ++s)
-        {
-            const char c = defaultPattern[(size_t) p][s];
-            setStep (p, s, c == 'X' ? 2 : c == 'x' ? 1 : 0);
-        }
 }
 
 void KervProcessor::timerCallback()
@@ -562,61 +543,14 @@ void KervProcessor::processPadBuses (juce::AudioBuffer<float>& out, int start, i
 }
 
 // ---------------------------------------------------------------------------
-// Sequencer: follows the DAW's tempo and play button (or its own PLAY button).
-void KervProcessor::collectSequencerEvents (int numSamples)
+// The DAW tempo (used by the delay).
+void KervProcessor::readTempo()
 {
     double bpm = 100.0;
-    bool hostIsPlaying = false;
-    double hostPpq = 0.0;
-
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
-        {
             if (auto b = pos->getBpm()) bpm = *b;
-            hostIsPlaying = pos->getIsPlaying();
-            if (auto q = pos->getPpqPosition()) hostPpq = *q;
-        }
-
     currentBpm = juce::jlimit (20.0, 400.0, bpm);
-
-    if (! hostIsPlaying && ! internalPlay.load())
-    {
-        playingStep.store (-1);
-        internalPpq = 0.0;
-        return;
-    }
-
-    const double ppqStart = hostIsPlaying ? hostPpq : internalPpq;
-    const double samplesPerBeat = sr * 60.0 / currentBpm;
-    const double ppqEnd = ppqStart + numSamples / samplesPerBeat;
-    const double gate = 0.25 * 0.9; // a note lasts 90 % of a step (used by Release)
-
-    const auto firstK = (juce::int64) std::floor (ppqStart * 4.0) - 2;
-    const auto lastK  = (juce::int64) std::floor (ppqEnd * 4.0);
-
-    for (auto k = firstK; k <= lastK; ++k)
-    {
-        const int step = (int) (((k % numSteps) + numSteps) % numSteps);
-        const int inBeat = step % 4;
-        const double tOn = ((double) k + kompaTiming[inBeat]) * 0.25;
-        const double tOff = tOn + gate;
-
-        for (int p = 0; p < numPads; ++p)
-        {
-            const int v = pattern[(size_t) p][(size_t) step].load();
-            if (v == 0)
-                continue;
-            if (tOn >= ppqStart && tOn < ppqEnd)
-                events.push_back ({ juce::jlimit (0, numSamples - 1, (int) ((tOn - ppqStart) * samplesPerBeat)), p,
-                                    (v == 2 ? 1.0f : 0.78f) * kompaVelocity[inBeat], false });
-            if (tOff >= ppqStart && tOff < ppqEnd)
-                events.push_back ({ juce::jlimit (0, numSamples - 1, (int) ((tOff - ppqStart) * samplesPerBeat)), p, 0.0f, true });
-        }
-    }
-
-    playingStep.store ((int) (((juce::int64) std::floor (ppqStart * 4.0) % numSteps + numSteps) % numSteps));
-    if (! hostIsPlaying)
-        internalPpq = ppqEnd;
 }
 
 void KervProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -655,7 +589,7 @@ void KervProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
                 if (v.active && v.fadeRemaining == 0) v.fadeRemaining = fadeLength;
     }
 
-    collectSequencerEvents (n);
+    readTempo();
     std::stable_sort (events.begin(), events.end(), [] (const Event& a, const Event& b) { return a.pos < b.pos; });
     masterGain.setTargetValue (masterP->load());
 
@@ -742,21 +676,10 @@ void KervProcessor::applyPresetXml (const juce::XmlElement& xml, bool includePar
 void KervProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::XmlElement root ("KERVSTATE");
-    root.setAttribute ("version", "1.0");
+    root.setAttribute ("version", "1.1");
     root.addChildElement (apvts.copyState().createXml().release());
     root.addChildElement (createPresetXml (presetName).release());
 
-    auto* seq = root.createNewChildElement ("PATTERN");
-    for (int p = 0; p < numPads; ++p)
-    {
-        juce::String steps;
-        for (int s = 0; s < numSteps; ++s)
-        {
-            const int v = getStep (p, s);
-            steps << (v == 2 ? "X" : v == 1 ? "x" : ".");
-        }
-        seq->setAttribute ("p" + juce::String (p), steps);
-    }
     copyXmlToBinary (root, destData);
 }
 
@@ -771,17 +694,6 @@ void KervProcessor::setStateInformation (const void* data, int sizeInBytes)
 
     if (auto* kit = xml->getChildByName ("KERVPRESET"))
         applyPresetXml (*kit, false);
-
-    if (auto* seq = xml->getChildByName ("PATTERN"))
-        for (int p = 0; p < numPads; ++p)
-        {
-            const auto steps = seq->getStringAttribute ("p" + juce::String (p));
-            for (int s = 0; s < numSteps; ++s)
-            {
-                const auto c = s < steps.length() ? steps[s] : '.';
-                setStep (p, s, c == 'X' ? 2 : c == 'x' ? 1 : 0);
-            }
-        }
 }
 
 juce::AudioProcessorEditor* KervProcessor::createEditor() { return new KervEditor (*this); }
