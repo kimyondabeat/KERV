@@ -1,6 +1,8 @@
 // KERV checkout with MonCash (Cloudflare Worker)
 // Routes:
 //   GET /pay                     -> creates a MonCash payment and sends the buyer to MonCash
+//                                   (manual mode while MonCash live keys are missing: buyer pays MONCASH_NUMBER,
+//                                    sends the transaction number, the owner approves from an email, buyer gets the link)
 //   GET /api/moncash/return      -> MonCash sends the buyer back here; we verify the payment
 //   GET /download?t=...          -> signed, time-limited download of KERV
 //   GET /thank-you               -> simple thank-you page
@@ -26,7 +28,9 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
-      if (url.pathname === "/pay") return await startPayment(env);
+      if (url.pathname === "/pay") return manualMode(env) ? manualStart(env) : await startPayment(env);
+      if (url.pathname === "/moncash/manual" && req.method === "POST") return await manualSubmit(req, env);
+      if (url.pathname === "/moncash/approve") return await manualApprove(url, req, env);
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
       if (url.pathname === "/paypal") return await paypalStart(env, false);
       if (url.pathname === "/card") return env.STRIPE_SECRET_KEY ? await stripeStart(env) : await paypalStart(env, true);
@@ -150,6 +154,13 @@ async function sendLink(req, env) {
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
     return page("Check your email", `<p>That email address doesn't look right. Go back and try again.</p><p><a class="btn" href="javascript:history.back()">Go back</a></p>`, 400);
   }
+  const r = await emailLink(env, id, email, ref);
+  if (!r.ok) return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (save it, it works any time):</p><p><a class="btn" href="${r.link}">Download KERV</a></p>${backLink(env)}`, 502);
+  return page("Check your email", `<p>Your KERV download link was sent to <b>${esc(email)}</b>.</p><p class="small">If you don't see it within a few minutes, check your spam or promotions folder.</p>${backLink(env)}`);
+}
+
+// emails a permanent download link for payment `id`; returns { ok, link }
+async function emailLink(env, id, email, ref) {
   const dexp = "0";
   const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
   const link = `${self}/download?t=${encodeURIComponent(`${id}.${dexp}.${await sign(env, `${id}.${dexp}`)}`)}`;
@@ -173,11 +184,90 @@ async function sendLink(req, env) {
       html, text,
     }),
   });
-  if (!res.ok) {
-    console.error("Resend error", res.status, (await res.text()).slice(0, 300));
-    return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (save it, it works any time):</p><p><a class="btn" href="${link}">Download KERV</a></p>${backLink(env)}`, 502);
+  if (!res.ok) console.error("Resend error", res.status, (await res.text()).slice(0, 300));
+  return { ok: res.ok, link };
+}
+
+/* ---------- MonCash manual (until Digicel gives live API keys) ---------- */
+function manualMode(env) { return env.MONCASH_MODE !== "live" && !!env.MONCASH_NUMBER; }
+function selfUrl(env) { return env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev"; }
+const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
+const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+function manualStart(env, err = "", v = {}) {
+  const htg = Number(env.PRICE_HTG).toLocaleString("fr-FR").replace(/ | /g, " ");
+  const name = env.MONCASH_NAME ? ` (${esc(env.MONCASH_NAME)})` : "";
+  return page("Peye ak MonCash", `
+    ${err ? `<p style="color:#F87171"><b>${esc(err)}</b></p>` : ""}
+    <p><b>1.</b> Voye <b>${htg} HTG</b> sou MonCash nimewo sa a${name}:</p>
+    <p style="font-size:28px;font-weight:700;letter-spacing:1px;margin:6px 0 14px">${esc(env.MONCASH_NUMBER)}</p>
+    <p><b>2.</b> Ranpli fòm sa a ak enfòmasyon peman an. Lè m fin verifye l, w ap resevwa lyen telechajman KERV la nan imèl ou.</p>
+    <form method="post" action="/moncash/manual" class="f">
+      <label for="tx">Nimewo tranzaksyon MonCash la</label>
+      <input id="tx" name="tx" required maxlength="40" inputmode="numeric" placeholder="ex: 1234567890" value="${esc(v.tx || "")}">
+      <label for="ph">Nimewo telefòn ki peye a</label>
+      <input id="ph" name="phone" required maxlength="20" inputmode="tel" placeholder="ex: 3700 0000" value="${esc(v.phone || "")}">
+      <label for="em">Imèl ou (pou resevwa KERV)</label>
+      <input id="em" name="email" type="email" required autocomplete="email" placeholder="you@example.com" value="${esc(v.email || "")}">
+      <button class="btn" type="submit">Voye</button>
+    </form>
+    <p class="small">Verifikasyon an fèt alamen, li ka pran kèk minit rive kèk èdtan. Kenbe mesaj MonCash la kòm prèv peman.</p>
+    ${backLink(env)}`);
+}
+
+async function manualSubmit(req, env) {
+  const f = await req.formData();
+  const v = {
+    tx: String(f.get("tx") || "").trim().slice(0, 40),
+    phone: String(f.get("phone") || "").trim().slice(0, 20),
+    email: String(f.get("email") || "").trim().slice(0, 200),
+  };
+  if (!/^[A-Za-z0-9-]{4,40}$/.test(v.tx)) return manualStart(env, "Nimewo tranzaksyon an pa bon.", v);
+  if (!/^[+0-9 ()-]{8,20}$/.test(v.phone)) return manualStart(env, "Nimewo telefòn nan pa bon.", v);
+  if (!EMAIL_RE.test(v.email)) return manualStart(env, "Imèl la pa bon.", v);
+  if (!env.RESEND_API_KEY || !env.OWNER_EMAIL) throw new Error("manual MonCash needs RESEND_API_KEY and OWNER_EMAIL");
+
+  const d = b64u(JSON.stringify({ ...v, at: Date.now() }));
+  const approve = `${selfUrl(env)}/moncash/approve?d=${d}&s=${await sign(env, `approve.${d}`)}`;
+  const htg = esc(env.PRICE_HTG);
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM || "KIMYONDABEAT <no-reply@kimyondabeat.com>",
+      to: [env.OWNER_EMAIL], reply_to: v.email,
+      subject: `MonCash KERV: ${v.tx} – verifye ${env.PRICE_HTG} HTG`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px">
+        <h2>Nouvo peman MonCash pou KERV</h2>
+        <p>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan pou verifye: <b>${htg} HTG</b></p>
+        <p>1. Louvri app MonCash ou, verifye tranzaksyon sa a rive vre ak ${htg} HTG.<br>2. Si l bon, klike bouton an pou voye KERV bay moun nan.</p>
+        <p style="margin:24px 0"><a href="${approve}" style="background:#16A34A;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Apwouve epi voye KERV</a></p>
+        <p style="color:#666;font-size:13px">Si peman an pa bon, pa klike. Ou ka reponn imèl sa a pou ekri moun nan dirèkteman.</p></div>`,
+    }),
+  });
+  if (!res.ok) { console.error("Resend owner error", res.status, (await res.text()).slice(0, 300)); throw new Error("owner email failed"); }
+  return page("Mèsi! Peman an ap verifye", `
+    <p>Nou resevwa enfòmasyon peman ou an (tranzaksyon <b>${esc(v.tx)}</b>).</p>
+    <p>Lè peman an fin verifye, w ap resevwa lyen telechajman KERV la sou <b>${esc(v.email)}</b>. Gade nan spam tou.</p>
+    ${backLink(env)}`);
+}
+
+async function manualApprove(url, req, env) {
+  const d = url.searchParams.get("d") || "", s = url.searchParams.get("s") || "";
+  if (!d || s !== (await sign(env, `approve.${d}`))) return page("Lyen pa bon", "<p>Lyen apwobasyon sa a pa valid.</p>", 403);
+  const v = JSON.parse(unb64u(d));
+  // GET only shows a confirm button, so an email scanner opening the link sends nothing
+  if (req.method !== "POST") {
+    return page("Apwouve peman MonCash", `
+      <p>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan: <b>${esc(env.PRICE_HTG)} HTG</b></p>
+      <p>Èske w verifye nan app MonCash ou ke peman sa a rive?</p>
+      <form method="post" class="f"><button class="btn" type="submit">Wi, voye KERV ba li</button></form>`);
   }
-  return page("Check your email", `<p>Your KERV download link was sent to <b>${esc(email)}</b>.</p><p class="small">If you don't see it within a few minutes, check your spam or promotions folder.</p>${backLink(env)}`);
+  const id = "mc-" + v.tx.replace(/[^\w-]/g, "");
+  const r = await emailLink(env, id, v.email, `MonCash transaction: ${v.tx}`);
+  if (!r.ok) return page("Imèl la pa ale", `<p>Imèl la pa t ka voye. Voye lyen sa a bay moun nan pa WhatsApp:</p><p style="word-break:break-all">${esc(r.link)}</p>`, 502);
+  return page("KERV voye ✅", `<p>Lyen telechajman an voye bay <b>${esc(v.email)}</b>. Ou resevwa yon kopi tou.</p>`);
 }
 
 /* ---------- Stripe (debit / credit card) ---------- */
@@ -301,6 +391,6 @@ function page(title, body, status = 200) {
 <style>body{margin:0;background:#09090D;color:#fff;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
 main{max-width:520px;width:100%;background:#15131D;border:1px solid #37314A;border-radius:18px;padding:28px}h1{margin:0 0 12px;font-size:26px;color:#C4A5FF}
 a{color:#C4A5FF}.btn{display:inline-block;background:#8B5CF6;color:#fff;text-decoration:none;border-radius:999px;padding:12px 24px;font-weight:600}.small{color:#A1A1AA;font-size:14px}
-.f{display:flex;flex-direction:column;gap:10px;margin:20px 0}.f label{font-weight:600}.f input[type=email]{font:16px system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #37314A;background:#09090D;color:#fff}.f button{border:0;cursor:pointer;font:600 16px system-ui,sans-serif}</style>
+.f{display:flex;flex-direction:column;gap:10px;margin:20px 0}.f label{font-weight:600}.f input{font:16px system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #37314A;background:#09090D;color:#fff}.f button{border:0;cursor:pointer;font:600 16px system-ui,sans-serif}</style>
 </head><body><main><h1>${esc(title)}</h1>${body}</main></body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
