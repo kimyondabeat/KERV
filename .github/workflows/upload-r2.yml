@@ -1,0 +1,41 @@
+# Copies the KERV installers from the v1.0 GitHub release to the private R2 bucket "kerv-files",
+# where the payment worker serves them to buyers.
+name: Upload KERV to R2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Cloudflare secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ] || { echo "::error::Cloudflare secrets missing"; exit 1; }
+
+      - name: Download the installers from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir files && cd files
+          gh release download v1.0 -R "${{ github.repository }}" \
+            -p "KERV_v1.0_Setup.exe" -p "KERV_v1.0_Setup_NoAdmin.exe" -p "KERV_v1.0_Mac.pkg" \
+            -p "KERV_v1.0_Windows.zip" -p "KERV_v1.0_Complete.zip"
+          ls -la
+
+      - name: Upload to R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          cd files
+          npx --yes wrangler@3 r2 bucket create kerv-files 2>&1 | tail -3 || true
+          for f in *; do
+            echo "== $f"
+            npx --yes wrangler@3 r2 object put "kerv-files/$f" --file "$f" --remote 2>&1 | tail -3 \
+              || npx --yes wrangler@3 r2 object put "kerv-files/$f" --file "$f" 2>&1 | tail -3
+          done
+          npx --yes wrangler@3 r2 bucket list 2>&1 | tail -5
