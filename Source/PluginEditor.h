@@ -274,6 +274,7 @@ public:
     int selectedPad = 0;
     int category = CategoryList::allSounds;
     juce::String searchText;
+    juce::String expansionFilter; // library shows only this expansion's sounds (opened from the Expansions page)
     std::set<juce::String> favourites;
 
     void selectPad (int pad);
@@ -286,6 +287,7 @@ public:
     void kitChanged();
     void expansionsChanged(); // after an import or a removal
     void loadExpansionKit (const juce::String& expansion); // first kit of a freshly imported expansion
+    void openExpansion (const juce::String& expansion);    // show its sounds in the library
     void openPadInLibrary (int pad);   // EDITOR + the pad's category
     void setHome (bool home);
     void updateCentre(); // library or the expansions page

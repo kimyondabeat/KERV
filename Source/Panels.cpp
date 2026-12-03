@@ -197,12 +197,10 @@ void ExpansionPanel::paint (juce::Graphics& g)
         g.drawText ("Click IMPORT and choose the .kervx file you bought.", c.removeFromTop (22), juce::Justification::centred);
     }
 
-    if (status.isNotEmpty())
-    {
-        g.setColour (accent);
-        g.setFont (font (12.0f));
-        g.drawText (status, importButton.getBounds().withX (16).withRight (importButton.getX() - 10), juce::Justification::centredLeft, true);
-    }
+    g.setColour (status.isNotEmpty() ? accent : faint);
+    g.setFont (font (12.0f));
+    g.drawText (status.isNotEmpty() ? status : juce::String (items.empty() ? "" : "Click an expansion to see and play its sounds"),
+                importButton.getBounds().withX (16).withRight (importButton.getX() - 10), juce::Justification::centredLeft, true);
 }
 
 void ExpansionPanel::resized()
@@ -241,12 +239,25 @@ void ExpansionPanel::paintListBoxItem (int row, juce::Graphics& g, int w, int h,
     g.setFont (font (11.5f));
     g.drawText (juce::String (x.numSounds) + " sounds  -  " + juce::String ((int) x.kits.size()) + (x.kits.size() == 1 ? " kit" : " kits")
                     + "  -  by " + x.author, r, juce::Justification::topLeft, true);
+
+    // "OPEN" on the right: clicking the row shows its sounds
+    auto open = juce::Rectangle<int> (w - 92, (h - 28) / 2, 78, 28).toFloat();
+    g.setColour (primary);
+    g.drawRoundedRectangle (open, 6.0f, 1.2f);
+    g.setColour (text);
+    g.setFont (font (12.0f, true));
+    g.drawText ("OPEN  >", open, juce::Justification::centred);
 }
 
 void ExpansionPanel::listBoxItemClicked (int row, const juce::MouseEvent& e)
 {
-    if (! e.mods.isPopupMenu() || ! juce::isPositiveAndBelow (row, (int) items.size()))
+    if (! juce::isPositiveAndBelow (row, (int) items.size()))
         return;
+    if (! e.mods.isPopupMenu())
+    {
+        main.openExpansion (items[(size_t) row].name); // see and play its sounds
+        return;
+    }
     juce::PopupMenu menu;
     menu.addItem (1, "Remove \"" + items[(size_t) row].name + "\"");
     menu.showMenuAsync (juce::PopupMenu::Options(), [this, row] (int r) { if (r == 1) removeExpansion (row); });

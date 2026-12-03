@@ -84,7 +84,7 @@ void CategoryList::paint (juce::Graphics& g)
     {
         const int cat = r == 0 ? allSounds : r == 1 ? favourites : r == numCategories + 2 ? expansionsPage : r - 2;
         auto b = rowBounds (r);
-        const bool sel = main.category == cat;
+        const bool sel = main.expansionFilter.isNotEmpty() ? cat == expansionsPage : main.category == cat;
 
         if (sel)
         {
@@ -195,7 +195,8 @@ LibraryPanel::LibraryPanel (MainView& m) : main (m)
 void LibraryPanel::paint (juce::Graphics& g)
 {
     juce::String title = "SAMPLE LIBRARY";
-    if (main.category >= 0) title << "  /  " << categoryName (main.category).toUpperCase();
+    if (main.expansionFilter.isNotEmpty()) title = "EXPANSIONS  /  " + main.expansionFilter.toUpperCase();
+    else if (main.category >= 0) title << "  /  " << categoryName (main.category).toUpperCase();
     else if (main.category == CategoryList::favourites) title << "  /  FAVORITES";
     drawPanel (g, getLocalBounds().toFloat(), title);
 
@@ -234,6 +235,7 @@ void LibraryPanel::refreshList()
     {
         if (main.category >= 0 && s->category != main.category) continue;
         if (main.category == CategoryList::favourites && ! main.isFavourite (s->id)) continue;
+        if (main.expansionFilter.isNotEmpty() && s->expansion != main.expansionFilter) continue;
         if (needle.isNotEmpty() && ! s->name.toLowerCase().contains (needle)
             && ! categoryName (s->category).toLowerCase().contains (needle)
             && ! s->expansion.toLowerCase().contains (needle)) continue;
@@ -303,7 +305,7 @@ void LibraryPanel::paintListBoxItem (int row, juce::Graphics& g, int w, int h, b
     auto tag = r.removeFromRight (84);
     g.setColour (faint);
     g.setFont (font (10.5f));
-    g.drawText (s->expansion.isNotEmpty() ? s->expansion.toUpperCase() : categoryName (s->category).toUpperCase(), tag,
+    g.drawText (s->expansion.isNotEmpty() && main.expansionFilter.isEmpty() ? s->expansion.toUpperCase() : categoryName (s->category).toUpperCase(), tag,
                 juce::Justification::centredRight, true);
 
     g.setColour (fits ? text : text.withAlpha (0.45f));
@@ -562,6 +564,17 @@ void MainView::loadExpansionKit (const juce::String& expansion)
         }
 }
 
+void MainView::openExpansion (const juce::String& expansion)
+{
+    expansionFilter = expansion;
+    category = CategoryList::allSounds;
+    searchText.clear();
+    library.clearSearch();
+    categoryList.repaint();
+    library.refreshList();
+    updateCentre();
+}
+
 void MainView::savePreset()
 {
     auto* w = new juce::AlertWindow ("KIT MAKER", "Name your kit:", juce::MessageBoxIconType::NoIcon, this);
@@ -694,6 +707,7 @@ void MainView::selectPad (int pad)
 
 void MainView::setCategory (int c)
 {
+    expansionFilter.clear();
     category = c;
     categoryList.repaint();
     library.refreshList();
