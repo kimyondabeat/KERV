@@ -18,7 +18,6 @@ const HOSTS = {
   sandbox: { api: "https://sandbox.moncashbutton.digicelgroup.com/Api", gateway: "https://sandbox.moncashbutton.digicelgroup.com/Moncash-middleware" },
   live:    { api: "https://moncashbutton.digicelgroup.com/Api",         gateway: "https://moncashbutton.digicelgroup.com/Moncash-middleware" },
 };
-const FILE_NAME = "KERV_v1.0_Complete.zip";
 const LINK_HOURS = 24;     // a download link shown on the page works for 24 hours
 // the download link sent by email never expires (exp "0"); it stays tied to one payment
 const CLAIM_HOURS = 24;    // the buyer has 24 hours to enter an email after paying
@@ -38,7 +37,7 @@ export default {
       if (url.pathname === "/stripe/return") return await stripeFinish(url, env);
       if (url.pathname === "/paypal/return") return await paypalFinish(url, env);
       if (url.pathname === "/send-link" && req.method === "POST") return await sendLink(req, env);
-      if (url.pathname === "/download") return await download(url, env);
+      if (url.pathname === "/download") return await download(url, env, req);
       if (url.pathname === "/thank-you") return page("Thank you", `<p>Thank you for buying KERV. If you paid, your download page opens right after MonCash confirms the payment.</p>${backLink(env)}`);
       return new Response("Not found", { status: 404 });
     } catch (e) {
@@ -364,17 +363,50 @@ async function paypalFinish(url, env) {
   return await deliver(env, "pp-" + cap.id, "PayPal transaction", cap.id, payerEmail);
 }
 
-async function download(url, env) {
+// What a buyer can download (keys in the R2 bucket "kerv-files")
+const DOWNLOADS = {
+  win:   { file: "KERV_v1.0_Setup.exe",         label: "Windows installer",            note: "Windows 10 / 11 · VST3 + Standalone", type: "application/vnd.microsoft.portable-executable" },
+  win2:  { file: "KERV_v1.0_Setup_NoAdmin.exe", label: "Windows installer (no admin)", note: "Use this one if the first installer shows an error", type: "application/vnd.microsoft.portable-executable" },
+  mac:   { file: "KERV_v1.0_Mac.pkg",           label: "Mac installer",                note: "macOS 10.13+ · VST3 + AU + Standalone", type: "application/octet-stream" },
+  all:   { file: "KERV_v1.0_Complete.zip",      label: "Everything (zip)",             note: "Windows + Mac + install guide", type: "application/zip" },
+};
+
+async function download(url, env, req) {
   const t = url.searchParams.get("t") || "";
   const [txId, exp, sig] = t.split(".");
   if (!txId || !exp || !sig || (exp !== "0" && Date.now() > Number(exp)) || sig !== (await sign(env, `${txId}.${exp}`))) {
     return page("Link expired", `<p>This download link is not valid any more. Contact me on WhatsApp with your MonCash transaction number for a new one.</p>${backLink(env)}`, 403);
   }
-  if (env.FILES) {
-    const obj = await env.FILES.get(FILE_NAME);
-    if (obj) return new Response(obj.body, { headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${FILE_NAME}"` } });
+
+  const which = url.searchParams.get("f");
+  if (!which || !DOWNLOADS[which]) {
+    const q = encodeURIComponent(t);
+    const btn = (k, main) => `<p style="margin:14px 0 4px"><a class="btn" ${main ? "" : 'style="background:#2A2438;border:1px solid #8B5CF6"'} href="/download?t=${q}&f=${k}">${esc(DOWNLOADS[k].label)}</a></p><p class="small" style="margin:0">${esc(DOWNLOADS[k].note)}</p>`;
+    return page("Download KERV", `<p>Thank you for buying KERV! Choose your computer:</p>
+      ${btn("win", true)}${btn("mac", true)}
+      <hr style="border:0;border-top:1px solid #37314A;margin:22px 0 6px">
+      ${btn("win2", false)}${btn("all", false)}
+      <p class="small" style="margin-top:22px">Keep this link: it works any time, on any computer.</p>${backLink(env)}`);
   }
-  if (env.DOWNLOAD_URL) return Response.redirect(env.DOWNLOAD_URL, 302);
+
+  const d = DOWNLOADS[which];
+  if (env.FILES) {
+    const obj = await env.FILES.get(d.file, { range: req.headers });
+    if (obj) {
+      const headers = new Headers({ "Content-Type": d.type, "Content-Disposition": `attachment; filename="${d.file}"`,
+                                    "Accept-Ranges": "bytes", "Cache-Control": "private, no-store" });
+      if (obj.range && obj.range.offset !== undefined) {
+        const start = obj.range.offset, end = start + (obj.range.length ?? obj.size - start) - 1;
+        headers.set("Content-Range", `bytes ${start}-${end}/${obj.size}`);
+        headers.set("Content-Length", String(end - start + 1));
+        return new Response(obj.body, { status: 206, headers });
+      }
+      headers.set("Content-Length", String(obj.size));
+      return new Response(obj.body, { headers });
+    }
+    console.error("R2 object missing", d.file);
+  }
+  if (env.DOWNLOAD_URL) return Response.redirect(env.DOWNLOAD_URL.replace(/[^/]+$/, d.file), 302);
   throw new Error("No download configured");
 }
 

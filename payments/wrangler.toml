@@ -19,6 +19,6 @@ DOWNLOAD_URL = "https://github.com/kimyondabeat/KERV/releases/download/v1.0/KERV
 # id = "PUT_KV_ID_HERE"
 
 # Optional: serve the zip privately from R2 instead of DOWNLOAD_URL
-# [[r2_buckets]]
-# binding = "FILES"
-# bucket_name = "kerv-files"
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "kerv-files"
