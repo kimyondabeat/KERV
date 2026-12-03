@@ -391,11 +391,12 @@ async function download(url, env, req) {
 
   const d = DOWNLOADS[which];
   if (env.FILES) {
-    const obj = await env.FILES.get(d.file, { range: req.headers });
+    const ranged = req.headers.has("range");
+    const obj = await env.FILES.get(d.file, ranged ? { range: req.headers } : undefined);
     if (obj) {
       const headers = new Headers({ "Content-Type": d.type, "Content-Disposition": `attachment; filename="${d.file}"`,
                                     "Accept-Ranges": "bytes", "Cache-Control": "private, no-store" });
-      if (obj.range && obj.range.offset !== undefined) {
+      if (ranged && obj.range && obj.range.offset !== undefined) {
         const start = obj.range.offset, end = start + (obj.range.length ?? obj.size - start) - 1;
         headers.set("Content-Range", `bytes ${start}-${end}/${obj.size}`);
         headers.set("Content-Length", String(end - start + 1));
