@@ -82,7 +82,10 @@ jobs:
             echo "Stripe key not set yet: the card button uses PayPal's card form"
           fi
           # download links are signed with a key derived from the MonCash secret (never printed)
-          printf '%s' "$SECRET" | sha256sum | cut -c1-64 | tr -d '\n' | npx --yes wrangler@3 secret put SIGNING_KEY
+          # download links must keep working forever: the signing key never changes
+          # (it stays derived from the sandbox secret even after MonCash goes live)
+          SIGN_SRC="${MC_SB_SECRET:-$SECRET}"
+          printf '%s' "$SIGN_SRC" | sha256sum | cut -c1-64 | tr -d '\n' | npx --yes wrangler@3 secret put SIGNING_KEY
       - name: Worker address
         working-directory: payments
         run: grep -Eo 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true

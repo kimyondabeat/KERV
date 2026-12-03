@@ -1,0 +1,24 @@
+# Checks the buyer download page and the R2 files with a real signed link.
+name: Test downloads
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signed link -> page and files
+        env:
+          MC_SB_SECRET: ${{ secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
+        run: |
+          W=https://kerv-pay.kimyondabeat.workers.dev
+          KEY=$(printf '%s' "$MC_SB_SECRET" | sha256sum | cut -c1-64 | tr -d '\n')
+          MSG="test-r2.0"
+          SIG=$(printf '%s' "$MSG" | openssl dgst -sha256 -hmac "$KEY" -binary | base64 | tr '+/' '-_' | tr -d '=')
+          T="$MSG.$SIG"
+          echo "page:"; curl -s -o page.html -w "  HTTP %{http_code}\n" "$W/download?t=$T"; grep -o 'f=[a-z0-9]*' page.html | tr '\n' ' '; echo
+          for f in win win2 mac all; do
+            printf "%-5s" $f; curl -s -o /dev/null -r 0-99 -w "HTTP %{http_code}  %{content_type}  %{size_download} bytes  range=%header{content-range}\n" "$W/download?t=$T&f=$f"
+          done
+          echo "full mac pkg:"; curl -s -o mac.pkg -w "  HTTP %{http_code}  %{size_download} bytes\n" "$W/download?t=$T&f=mac"
