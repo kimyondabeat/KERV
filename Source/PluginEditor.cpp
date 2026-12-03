@@ -396,7 +396,7 @@ void ControlsPanel::paint (juce::Graphics& g)
     g.setColour (dim);
     g.setFont (font (11.5f));
     g.drawText ("PAD " + juce::String (p + 1) + "  -  " + categoryName (main.processor.getPadCategory (p)).toUpperCase()
-                + "  -  MIDI NOTE " + juce::String (firstPadNote + p), head, juce::Justification::centredLeft);
+                + "  -  MIDI NOTE " + noteName (firstPadNote + p), head, juce::Justification::centredLeft);
 
     // section label between the two rows of knobs
     g.setColour (accent);
@@ -632,7 +632,7 @@ void MainView::showSettings()
         else if (r == 1)
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::NoIcon, "KERV",
                 "KERV - Kompa Drum Engine v1.0\nby kimyondabeat\n\n16 pads  -  12 drum categories  -  sound expansions\n"
-                "Pads 1 to 16 = MIDI notes 36 to 51.\nGet new sound banks on kimyondabeat.com.");
+                "Pads 1 to 16 = notes C5 to D#6 (MIDI 60 to 75).\nGet new sound banks on kimyondabeat.com.");
     });
 }
 

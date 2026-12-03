@@ -6,7 +6,14 @@
 #include "Library.h"
 
 constexpr int numPads = 16;
-constexpr int firstPadNote = 36; // pad 1 = MIDI note 36
+constexpr int firstPadNote = 60; // pad 1 = MIDI note 60 = C5 (FL Studio names; C3 in Ableton, Logic and Pro Tools)
+
+// "C5", "C#5"... with middle C (60) = C5, like FL Studio
+inline juce::String noteName (int n)
+{
+    static const char* names[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+    return juce::String (names[n % 12]) + juce::String (n / 12);
+}
 
 // ---------------------------------------------------------------------------
 // The 16 pads. Every pad belongs to one category and only takes sounds from it.

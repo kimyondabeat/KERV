@@ -19,7 +19,7 @@ EDITOR
 - Every pad belongs to one category: a kick pad only takes kick sounds.
 - Library: click a sound to hear it, star your favorites, search by name,
   drag a sound onto its pad or double-click it.
-- PADS: 16 pads with Volume and Pan. Pads 1 to 16 = MIDI notes 36 to 51.
+- PADS: 16 pads with Volume and Pan. Pads 1 to 16 = notes C5 to D#6 (MIDI 60 to 75).
 - SOUND CONTROLS: Pitch, Attack, Decay, Release.
   SOUND EFFECTS: Reverb, Delay, Filter.  RESET puts them back to default.
 - SEQUENCER: 16 steps with a Kompa groove. It follows your DAW's tempo and play button.

@@ -113,7 +113,8 @@ EDITOR
   Rim, Clap, Snare, Tom. Each pad only takes sounds from its category.
 - Library: click a sound to hear it, star your favorites, search by name,
   drag a sound onto its pad or double-click it.
-- PADS: 16 pads with Volume and Pan. Pads 1 to 16 = MIDI notes 36 to 51.
+- PADS: 16 pads with Volume and Pan. Pads 1 to 16 = notes C5 to D#6
+  (MIDI 60 to 75; FL Studio calls 60 "C5", Ableton/Logic/Pro Tools "C3").
 - SOUND CONTROLS: Pitch, Attack, Decay, Release.
   SOUND EFFECTS: Reverb, Delay, Filter. RESET puts them back to default.
 - EXPANSIONS (bottom of the category list): add new sound banks.
