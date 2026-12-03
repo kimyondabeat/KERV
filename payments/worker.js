@@ -38,6 +38,11 @@ export default {
       if (url.pathname === "/paypal/return") return await paypalFinish(url, env);
       if (url.pathname === "/send-link" && req.method === "POST") return await sendLink(req, env);
       if (url.pathname === "/download") return await download(url, env, req);
+      if (url.pathname === "/") return page("KERV - Kompa Drum Engine", `<p>Buy KERV v1.0 and get your download link by email.</p>
+        <p style="margin:18px 0 8px"><a class="btn" href="/paypal">Pay with PayPal · $${esc(env.PRICE_USD)}</a></p>
+        <p style="margin:8px 0"><a class="btn" href="/card">Pay with debit / credit card · $${esc(env.PRICE_USD)}</a></p>
+        <p style="margin:8px 0"><a class="btn" href="/pay">Pay with MonCash · ${esc(env.PRICE_HTG)} HTG</a></p>
+        <p class="small" style="margin-top:18px">Already bought KERV? Use the download link in your email.</p>`);
       if (url.pathname === "/thank-you") return page("Thank you", `<p>Thank you for buying KERV. If you paid, your download page opens right after MonCash confirms the payment.</p>${backLink(env)}`);
       return new Response("Not found", { status: 404 });
     } catch (e) {
