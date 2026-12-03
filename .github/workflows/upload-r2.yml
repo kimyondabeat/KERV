@@ -35,7 +35,6 @@ jobs:
           npx --yes wrangler@3 r2 bucket create kerv-files 2>&1 | tail -3 || true
           for f in *; do
             echo "== $f"
-            npx --yes wrangler@3 r2 object put "kerv-files/$f" --file "$f" --remote 2>&1 | tail -3 \
-              || npx --yes wrangler@3 r2 object put "kerv-files/$f" --file "$f" 2>&1 | tail -3
+            npx --yes wrangler@3 r2 object put "kerv-files/$f" --file "$f"
           done
           npx --yes wrangler@3 r2 bucket list 2>&1 | tail -5
