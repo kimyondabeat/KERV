@@ -11,7 +11,8 @@
 //   GET /stripe/return           -> Stripe sends the buyer back here; we verify the session is paid
 //   GET /paypal/return           -> PayPal sends the buyer back here; we capture and verify the payment
 // Secrets (wrangler secret put ...): MONCASH_CLIENT_ID, MONCASH_CLIENT_SECRET, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, SIGNING_KEY
-// Vars (wrangler.toml): MONCASH_MODE / PAYPAL_MODE ("sandbox" | "live"), PRICE_HTG, PRICE_USD, SITE_URL, DOWNLOAD_URL
+// Vars (wrangler.toml): MONCASH_MODE / PAYPAL_MODE ("sandbox" | "live"), PRICE_HTG, PRICE_USD, NEWERA_USD, NEWERA_HTG (empty = not on sale), SITE_URL
+// Cart: /paypal, /card, /pay take ?items=kerv,newera ; prices come from catalog() only
 // Optional bindings: ORDERS (KV, limits re-use of a payment), FILES (R2 bucket holding the zip)
 
 const HOSTS = {
@@ -23,27 +24,56 @@ const LINK_HOURS = 24;     // a download link shown on the page works for 24 hou
 const CLAIM_HOURS = 24;    // the buyer has 24 hours to enter an email after paying
 const MAX_CLAIMS = 5;      // one payment can open the download page this many times (needs ORDERS KV)
 
+// ---------------------------------------------------------------------------
+// The shop. Prices live here (never trusted from the browser). on:false = shown as "coming soon", can't be bought.
+// files = keys of DOWNLOADS that a buyer of this product gets.
+function catalog(env) {
+  return {
+    kerv:   { name: "KERV - Kompa Drum Engine v1.0", short: "KERV", usd: Number(env.PRICE_USD), htg: Number(env.PRICE_HTG), on: true,
+              desc: "Kompa drum plugin (VST3, AU, standalone) - Windows and Mac", files: ["win", "mac", "win2", "all"] },
+    newera: { name: "NEW ERA - KERV Expansion", short: "NEW ERA", usd: Number(env.NEWERA_USD || 0), htg: Number(env.NEWERA_HTG || 0),
+              on: !!(env.NEWERA_USD && env.NEWERA_HTG), desc: "50 sounds + 1 kit for KERV (.kervx)", files: ["newera"] },
+  };
+}
+// "?items=kerv,newera" -> ["kerv","newera"] (only products on sale; KERV when nothing is given)
+function cartItems(url, env) {
+  const cat = catalog(env);
+  const want = String(url.searchParams.get("items") || "kerv").toLowerCase().split(/[,+ _]/);
+  const items = [...new Set(want)].filter(k => cat[k] && cat[k].on);
+  return items.length ? items : null;
+}
+function cartTotal(env, items, cur) { const c = catalog(env); return items.reduce((t, k) => t + c[k][cur], 0); }
+function cartNames(env, items) { const c = catalog(env); return items.map(k => (c[k] ? c[k].short : k)).join(" + "); }
+const itemsCode = items => items.join("_");                       // goes into payment references and download links
+const codeItems = code => String(code || "kerv").split("_").filter(Boolean);
+const money = n => (Math.round(n * 100) / 100).toFixed(2);
+function emptyCart(env) { return page("Nothing to buy", `<p>This product is not on sale yet.</p>${backLink(env)}`, 400); }
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
-      if (url.pathname === "/pay") return manualMode(env) ? manualStart(env) : await startPayment(env);
+      if (["/pay", "/paypal", "/card", "/stripe"].includes(url.pathname) && !cartItems(url, env)) return emptyCart(env);
+      if (url.pathname === "/pay") return manualMode(env) ? manualStart(env, cartItems(url, env)) : await startPayment(env, cartItems(url, env));
       if (url.pathname === "/moncash/manual" && req.method === "POST") return await manualSubmit(req, env);
       if (url.pathname === "/moncash/approve") return await manualApprove(url, req, env);
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
-      if (url.pathname === "/paypal") return await paypalStart(env, false);
-      if (url.pathname === "/card") return env.STRIPE_SECRET_KEY ? await stripeStart(env) : await paypalStart(env, true);
-      if (url.pathname === "/stripe") return await stripeStart(env);
+      if (url.pathname === "/paypal") return await paypalStart(env, false, cartItems(url, env));
+      if (url.pathname === "/card") return env.STRIPE_SECRET_KEY ? await stripeStart(env, cartItems(url, env)) : await paypalStart(env, true, cartItems(url, env));
+      if (url.pathname === "/stripe") return await stripeStart(env, cartItems(url, env));
       if (url.pathname === "/stripe/return") return await stripeFinish(url, env);
       if (url.pathname === "/paypal/return") return await paypalFinish(url, env);
       if (url.pathname === "/send-link" && req.method === "POST") return await sendLink(req, env);
       if (url.pathname === "/download") return await download(url, env, req);
-      if (url.pathname === "/") return page("KERV - Kompa Drum Engine", `<p>Buy KERV v1.0 and get your download link by email.</p>
-        <p style="margin:18px 0 8px"><a class="btn" href="/paypal">Pay with PayPal · $${esc(env.PRICE_USD)}</a></p>
-        <p style="margin:8px 0"><a class="btn" href="/card">Pay with debit / credit card · $${esc(env.PRICE_USD)}</a></p>
-        <p style="margin:8px 0"><a class="btn" href="/pay">Pay with MonCash · ${esc(env.PRICE_HTG)} HTG</a></p>
-        <p class="small" style="margin-top:18px">Already bought KERV? Use the download link in your email.</p>`);
-      if (url.pathname === "/thank-you") return page("Thank you", `<p>Thank you for buying KERV. If you paid, your download page opens right after MonCash confirms the payment.</p>${backLink(env)}`);
+      if (url.pathname === "/") {
+        const c = catalog(env);
+        return page("KIMYONDABEAT", Object.entries(c).filter(([, p]) => p.on).map(([k, p]) => `<h2 style="margin:18px 0 6px;font-size:19px">${esc(p.name)}</h2>
+          <p style="margin:8px 0"><a class="btn" href="/paypal?items=${k}">Pay with PayPal · $${money(p.usd)}</a></p>
+          <p style="margin:8px 0"><a class="btn" href="/card?items=${k}">Pay with debit / credit card · $${money(p.usd)}</a></p>
+          <p style="margin:8px 0"><a class="btn" href="/pay?items=${k}">Pay with MonCash · ${p.htg} HTG</a></p>`).join("") +
+          `<p class="small" style="margin-top:18px">Already bought? Use the download link in your email.</p>`);
+      }
+      if (url.pathname === "/thank-you") return page("Thank you", `<p>Thank you for your order. If you paid, your download page opens right after the payment is confirmed.</p>${backLink(env)}`);
       return new Response("Not found", { status: 404 });
     } catch (e) {
       console.error(e);
@@ -80,9 +110,10 @@ async function api(env, path, body) {
   return { status: res.status, body: j };
 }
 
-async function startPayment(env) {
-  const orderId = "KERV-" + Date.now() + "-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
-  const r = await api(env, "CreatePayment", { amount: Number(env.PRICE_HTG), orderId });
+async function startPayment(env, items) {
+  // the order id carries what was bought: KB-<items>-<time>-<random>
+  const orderId = "KB-" + itemsCode(items) + "-" + Date.now() + "-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+  const r = await api(env, "CreatePayment", { amount: cartTotal(env, items, "htg"), orderId });
   const token = r.body && r.body.payment_token && r.body.payment_token.token;
   if (!token) throw new Error(`CreatePayment failed (${r.status})`);
   const go = `${hosts(env).gateway}/Payment/Redirect?token=${encodeURIComponent(token)}`;
@@ -105,31 +136,35 @@ async function finishPayment(url, req, env) {
   else return page("Payment not found", `<p>MonCash did not send a transaction number back. If you paid, contact me on WhatsApp with your MonCash receipt.</p>${backLink(env)}`, 400);
 
   const p = (r.body && r.body.payment) || {};
-  const paid = String(p.message || "").toLowerCase() === "successful" && Number(p.cost) >= Number(env.PRICE_HTG);
+  const ref = String(p.reference || (cookieOrder && cookieOrder[1]) || "");
+  const items = /^KB-/.test(ref) ? codeItems(ref.split("-")[1]).filter(k => catalog(env)[k]) : ["kerv"];   // KERV-... = before the shop
+  const paid = items.length && String(p.message || "").toLowerCase() === "successful" && Number(p.cost) >= cartTotal(env, items, "htg");
   if (!paid) {
-    return page("Payment not completed", `<p>MonCash did not confirm this payment${p.message ? ` (status: ${esc(p.message)})` : ""}. Nothing was charged for KERV. You can try again.</p><p><a class="btn" href="/pay">Try again</a></p>${backLink(env)}`, 402);
+    return page("Payment not completed", `<p>MonCash did not confirm this payment${p.message ? ` (status: ${esc(p.message)})` : ""}. Nothing was charged. You can try again.</p><p><a class="btn" href="/pay?items=${itemsCode(items.length ? items : ["kerv"])}">Try again</a></p>${backLink(env)}`, 402);
   }
 
   const txId = String(p.transaction_id || tx || p.reference);
-  return await deliver(env, "mc-" + txId, "MonCash transaction", txId);
+  return await deliver(env, "mc-" + txId, "MonCash transaction", txId, "", items);
 }
 
-async function deliver(env, key, label, shownId, email = "") {
+async function deliver(env, key, label, shownId, email = "", items = ["kerv"]) {
+  const what = esc(cartNames(env, items));
   if (env.ORDERS) {
     const n = Number((await env.ORDERS.get(key)) || 0);
     if (n >= MAX_CLAIMS) return page("Link already used", `<p>This payment was already used to download KERV. Contact me on WhatsApp if you need a new link.</p>${backLink(env)}`, 403);
     await env.ORDERS.put(key, String(n + 1), { metadata: { at: new Date().toISOString() } });
   }
-  const id = key.replace(/[^\w-]/g, "");
+  // the download id = payment + "__" + what was bought, e.g. pp-8AB12__kerv_newera
+  const id = key.replace(/[^\w-]/g, "").replace(/__+/g, "_") + "__" + itemsCode(items);
   if (env.RESEND_API_KEY) {
     // ask for the email; the download link is sent there
     const exp = Date.now() + CLAIM_HOURS * 3600 * 1000;
     const claim = `${id}.${exp}.${await sign(env, `claim.${id}.${exp}`)}`;
     return page("Payment confirmed – PAID", `
-      <p><b>Thank you!</b> Your payment for KERV is confirmed.</p>
+      <p><b>Thank you!</b> Your payment for <b>${what}</b> is confirmed.</p>
       <p>${label}: <b>${esc(shownId)}</b></p>
       <form method="post" action="/send-link" class="f">
-        <label for="em">Enter your email to receive your KERV download link</label>
+        <label for="em">Enter your email to receive your download link</label>
         <input id="em" name="email" type="email" required autocomplete="email" placeholder="you@example.com" value="${esc(email)}">
         <input type="hidden" name="claim" value="${esc(claim)}">
         <input type="hidden" name="ref" value="${esc(label + ": " + shownId)}">
@@ -140,9 +175,9 @@ async function deliver(env, key, label, shownId, email = "") {
   const exp = Date.now() + LINK_HOURS * 3600 * 1000;
   const link = `/download?t=${encodeURIComponent(`${id}.${exp}.${await sign(env, `${id}.${exp}`)}`)}`;
   return page("Payment confirmed – PAID", `
-    <p><b>Thank you!</b> Your payment for KERV is confirmed.</p>
+    <p><b>Thank you!</b> Your payment for <b>${what}</b> is confirmed.</p>
     <p>${label}: <b>${esc(shownId)}</b></p>
-    <p><a class="btn" href="${link}">Download KERV</a></p>
+    <p><a class="btn" href="${link}">Download</a></p>
     <p class="small">This link works for ${LINK_HOURS} hours. Keep your ${label.toLowerCase()} number in case you need help.</p>
     ${backLink(env)}`);
 }
@@ -153,14 +188,14 @@ async function sendLink(req, env) {
   const ref = String(f.get("ref") || "").slice(0, 120);
   const [id, exp, sig] = String(f.get("claim") || "").split(".");
   if (!id || !exp || !sig || Date.now() > Number(exp) || sig !== (await sign(env, `claim.${id}.${exp}`))) {
-    return page("Link expired", `<p>This page has expired. Contact me on WhatsApp with your payment number and I will send KERV.</p>${backLink(env)}`, 403);
+    return page("Link expired", `<p>This page has expired. Reply to your receipt or contact me with your payment number and I will send your download.</p>${backLink(env)}`, 403);
   }
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
     return page("Check your email", `<p>That email address doesn't look right. Go back and try again.</p><p><a class="btn" href="javascript:history.back()">Go back</a></p>`, 400);
   }
   const r = await emailLink(env, id, email, ref);
-  if (!r.ok) return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (save it, it works any time):</p><p><a class="btn" href="${r.link}">Download KERV</a></p>${backLink(env)}`, 502);
-  return page("Check your email", `<p>Your KERV download link was sent to <b>${esc(email)}</b>.</p><p class="small">If you don't see it within a few minutes, check your spam or promotions folder.</p>${backLink(env)}`);
+  if (!r.ok) return page("Email not sent", `<p>We couldn't send the email right now. Use this link instead (save it, it works any time):</p><p><a class="btn" href="${r.link}">Download</a></p>${backLink(env)}`, 502);
+  return page("Check your email", `<p>Your download link was sent to <b>${esc(email)}</b>.</p><p class="small">If you don't see it within a few minutes, check your spam or promotions folder.</p>${backLink(env)}`);
 }
 
 // emails a permanent download link for payment `id`; returns { ok, link }
@@ -168,14 +203,16 @@ async function emailLink(env, id, email, ref) {
   const dexp = "0";
   const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
   const link = `${self}/download?t=${encodeURIComponent(`${id}.${dexp}.${await sign(env, `${id}.${dexp}`)}`)}`;
+  const items = idItems(id), c = catalog(env);
+  const list = items.map(k => `<li>${esc(c[k] ? c[k].name : k)}</li>`).join("");
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;background:#15131D;color:#fff;border-radius:16px;padding:28px">
-    <h1 style="color:#C4A5FF;margin:0 0 12px">Thank you for buying KERV!</h1>
-    <p>Your KERV – Kompa Drum Engine v1.0 download is ready.</p>
-    <p style="margin:24px 0"><a href="${link}" style="background:#8B5CF6;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Download KERV</a></p>
-    <p style="color:#A1A1AA;font-size:14px">Keep this email: you can use this link to download KERV again any time. Please don't share it. The zip has the Windows and Mac installers, a README and install guides.</p>
+    <h1 style="color:#C4A5FF;margin:0 0 12px">Thank you for your order!</h1>
+    <p>Your download is ready:</p><ul>${list}</ul>
+    <p style="margin:24px 0"><a href="${link}" style="background:#8B5CF6;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Download</a></p>
+    <p style="color:#A1A1AA;font-size:14px">Keep this email: you can use this link to download again any time. Please don't share it.</p>
     <p style="color:#A1A1AA;font-size:14px">${esc(ref)}</p>
     <p style="color:#A1A1AA;font-size:14px">Need help? Just reply to this email.<br>— KIMYONDABEAT</p></div>`;
-  const text = `Thank you for buying KERV!\n\nDownload KERV (keep this email, the link works any time):\n${link}\n\n${ref}\n\nNeed help? Reply to this email.\n— KIMYONDABEAT`;
+  const text = `Thank you for your order: ${cartNames(env, items)}\n\nDownload (keep this email, the link works any time):\n${link}\n\n${ref}\n\nNeed help? Reply to this email.\n— KIMYONDABEAT`;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -184,7 +221,7 @@ async function emailLink(env, id, email, ref) {
       to: [email],
       reply_to: env.OWNER_EMAIL || undefined,
       bcc: env.OWNER_EMAIL ? [env.OWNER_EMAIL] : undefined,
-      subject: "Your KERV download link",
+      subject: `Your download: ${cartNames(env, items)}`,
       html, text,
     }),
   });
@@ -199,20 +236,22 @@ const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").repl
 const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
-function manualStart(env, err = "", v = {}) {
-  const htg = Number(env.PRICE_HTG).toLocaleString("fr-FR").replace(/ | /g, " ");
+function manualStart(env, items, err = "", v = {}) {
+  const htg = cartTotal(env, items, "htg").toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
   const name = env.MONCASH_NAME ? ` (${esc(env.MONCASH_NAME)})` : "";
   return page("Peye ak MonCash", `
     ${err ? `<p style="color:#F87171"><b>${esc(err)}</b></p>` : ""}
+    <p>Lòd: <b>${esc(cartNames(env, items))}</b></p>
     <p><b>1.</b> Voye <b>${htg} HTG</b> sou MonCash nimewo sa a${name}:</p>
     <p style="font-size:28px;font-weight:700;letter-spacing:1px;margin:6px 0 14px">${esc(env.MONCASH_NUMBER)}</p>
-    <p><b>2.</b> Ranpli fòm sa a ak enfòmasyon peman an. Lè m fin verifye l, w ap resevwa lyen telechajman KERV la nan imèl ou.</p>
+    <p><b>2.</b> Ranpli fòm sa a ak enfòmasyon peman an. Lè m fin verifye l, w ap resevwa lyen telechajman an nan imèl ou.</p>
     <form method="post" action="/moncash/manual" class="f">
+      <input type="hidden" name="items" value="${esc(itemsCode(items))}">
       <label for="tx">Nimewo tranzaksyon MonCash la</label>
       <input id="tx" name="tx" required maxlength="40" inputmode="numeric" placeholder="ex: 1234567890" value="${esc(v.tx || "")}">
       <label for="ph">Nimewo telefòn ki peye a</label>
       <input id="ph" name="phone" required maxlength="20" inputmode="tel" placeholder="ex: 3700 0000" value="${esc(v.phone || "")}">
-      <label for="em">Imèl ou (pou resevwa KERV)</label>
+      <label for="em">Imèl ou (pou resevwa lyen telechajman an)</label>
       <input id="em" name="email" type="email" required autocomplete="email" placeholder="you@example.com" value="${esc(v.email || "")}">
       <button class="btn" type="submit">Voye</button>
     </form>
@@ -222,38 +261,41 @@ function manualStart(env, err = "", v = {}) {
 
 async function manualSubmit(req, env) {
   const f = await req.formData();
+  const items = cartItems(new URL("https://x/?items=" + encodeURIComponent(String(f.get("items") || ""))), env);
+  if (!items) return emptyCart(env);
   const v = {
+    items: itemsCode(items),
     tx: String(f.get("tx") || "").trim().slice(0, 40),
     phone: String(f.get("phone") || "").trim().slice(0, 20),
     email: String(f.get("email") || "").trim().slice(0, 200),
   };
-  if (!/^[A-Za-z0-9-]{4,40}$/.test(v.tx)) return manualStart(env, "Nimewo tranzaksyon an pa bon.", v);
-  if (!/^[+0-9 ()-]{8,20}$/.test(v.phone)) return manualStart(env, "Nimewo telefòn nan pa bon.", v);
-  if (!EMAIL_RE.test(v.email)) return manualStart(env, "Imèl la pa bon.", v);
+  if (!/^[A-Za-z0-9-]{4,40}$/.test(v.tx)) return manualStart(env, items, "Nimewo tranzaksyon an pa bon.", v);
+  if (!/^[+0-9 ()-]{8,20}$/.test(v.phone)) return manualStart(env, items, "Nimewo telefòn nan pa bon.", v);
+  if (!EMAIL_RE.test(v.email)) return manualStart(env, items, "Imèl la pa bon.", v);
   if (!env.RESEND_API_KEY || !env.OWNER_EMAIL) throw new Error("manual MonCash needs RESEND_API_KEY and OWNER_EMAIL");
 
   const d = b64u(JSON.stringify({ ...v, at: Date.now() }));
   const approve = `${selfUrl(env)}/moncash/approve?d=${d}&s=${await sign(env, `approve.${d}`)}`;
-  const htg = esc(env.PRICE_HTG);
+  const htg = esc(cartTotal(env, items, "htg")), what = esc(cartNames(env, items));
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: env.EMAIL_FROM || "KIMYONDABEAT <no-reply@kimyondabeat.com>",
       to: [env.OWNER_EMAIL], reply_to: v.email,
-      subject: `MonCash KERV: ${v.tx} – verifye ${env.PRICE_HTG} HTG`,
+      subject: `MonCash ${cartNames(env, items)}: ${v.tx} – verifye ${cartTotal(env, items, "htg")} HTG`,
       html: `<div style="font-family:Arial,sans-serif;max-width:520px">
-        <h2>Nouvo peman MonCash pou KERV</h2>
-        <p>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan pou verifye: <b>${htg} HTG</b></p>
-        <p>1. Louvri app MonCash ou, verifye tranzaksyon sa a rive vre ak ${htg} HTG.<br>2. Si l bon, klike bouton an pou voye KERV bay moun nan.</p>
-        <p style="margin:24px 0"><a href="${approve}" style="background:#16A34A;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Apwouve epi voye KERV</a></p>
+        <h2>Nouvo peman MonCash</h2>
+        <p>Lòd: <b>${what}</b><br>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan pou verifye: <b>${htg} HTG</b></p>
+        <p>1. Louvri app MonCash ou, verifye tranzaksyon sa a rive vre ak ${htg} HTG.<br>2. Si l bon, klike bouton an pou voye lòd la bay moun nan.</p>
+        <p style="margin:24px 0"><a href="${approve}" style="background:#16A34A;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Apwouve epi voye lòd la</a></p>
         <p style="color:#666;font-size:13px">Si peman an pa bon, pa klike. Ou ka reponn imèl sa a pou ekri moun nan dirèkteman.</p></div>`,
     }),
   });
   if (!res.ok) { console.error("Resend owner error", res.status, (await res.text()).slice(0, 300)); throw new Error("owner email failed"); }
   return page("Mèsi! Peman an ap verifye", `
     <p>Nou resevwa enfòmasyon peman ou an (tranzaksyon <b>${esc(v.tx)}</b>).</p>
-    <p>Lè peman an fin verifye, w ap resevwa lyen telechajman KERV la sou <b>${esc(v.email)}</b>. Gade nan spam tou.</p>
+    <p>Lè peman an fin verifye, w ap resevwa lyen telechajman an sou <b>${esc(v.email)}</b>. Gade nan spam tou.</p>
     ${backLink(env)}`);
 }
 
@@ -261,17 +303,18 @@ async function manualApprove(url, req, env) {
   const d = url.searchParams.get("d") || "", s = url.searchParams.get("s") || "";
   if (!d || s !== (await sign(env, `approve.${d}`))) return page("Lyen pa bon", "<p>Lyen apwobasyon sa a pa valid.</p>", 403);
   const v = JSON.parse(unb64u(d));
+  const items = codeItems(v.items).filter(k => catalog(env)[k]);
   // GET only shows a confirm button, so an email scanner opening the link sends nothing
   if (req.method !== "POST") {
     return page("Apwouve peman MonCash", `
-      <p>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan: <b>${esc(env.PRICE_HTG)} HTG</b></p>
+      <p>Lòd: <b>${esc(cartNames(env, items))}</b><br>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan: <b>${esc(cartTotal(env, items, "htg"))} HTG</b></p>
       <p>Èske w verifye nan app MonCash ou ke peman sa a rive?</p>
-      <form method="post" class="f"><button class="btn" type="submit">Wi, voye KERV ba li</button></form>`);
+      <form method="post" class="f"><button class="btn" type="submit">Wi, voye lòd la ba li</button></form>`);
   }
-  const id = "mc-" + v.tx.replace(/[^\w-]/g, "");
+  const id = "mc-" + v.tx.replace(/[^\w-]/g, "").replace(/__+/g, "_") + "__" + itemsCode(items);
   const r = await emailLink(env, id, v.email, `MonCash transaction: ${v.tx}`);
   if (!r.ok) return page("Imèl la pa ale", `<p>Imèl la pa t ka voye. Voye lyen sa a bay moun nan pa WhatsApp:</p><p style="word-break:break-all">${esc(r.link)}</p>`, 502);
-  return page("KERV voye ✅", `<p>Lyen telechajman an voye bay <b>${esc(v.email)}</b>. Ou resevwa yon kopi tou.</p>`);
+  return page("Lòd la voye ✅", `<p>Lyen telechajman an voye bay <b>${esc(v.email)}</b>. Ou resevwa yon kopi tou.</p>`);
 }
 
 /* ---------- Stripe (debit / credit card) ---------- */
@@ -285,16 +328,19 @@ async function stripe(env, method, path, params) {
   if (!res.ok) throw new Error(`Stripe ${path} failed (${res.status}) ${j.error && j.error.message ? j.error.message : ""}`);
   return j;
 }
-async function stripeStart(env) {
+async function stripeStart(env, items) {
   const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
-  const cents = String(Math.round(Number(env.PRICE_USD) * 100));
+  const c = catalog(env), lines = {};
+  items.forEach((k, n) => {
+    lines[`line_items[${n}][quantity]`] = "1";
+    lines[`line_items[${n}][price_data][currency]`] = "usd";
+    lines[`line_items[${n}][price_data][unit_amount]`] = String(Math.round(c[k].usd * 100));
+    lines[`line_items[${n}][price_data][product_data][name]`] = c[k].name;
+    lines[`line_items[${n}][price_data][product_data][description]`] = c[k].desc + " - digital download";
+  });
   const s = await stripe(env, "POST", "checkout/sessions", {
-    mode: "payment",
-    "line_items[0][quantity]": "1",
-    "line_items[0][price_data][currency]": "usd",
-    "line_items[0][price_data][unit_amount]": cents,
-    "line_items[0][price_data][product_data][name]": "KERV - Kompa Drum Engine v1.0",
-    "line_items[0][price_data][product_data][description]": "Kompa drum plugin (VST3, AU, standalone) - Windows and Mac - digital download",
+    mode: "payment", ...lines,
+    "metadata[items]": itemsCode(items),
     "payment_method_types[0]": "card",
     success_url: `${self}/stripe/return?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: env.SITE_URL || self,
@@ -305,11 +351,12 @@ async function stripeFinish(url, env) {
   const id = url.searchParams.get("session_id") || "";
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) return page("Payment not found", `<p>Stripe did not send a payment number back.</p>${backLink(env)}`, 400);
   const s = await stripe(env, "GET", `checkout/sessions/${id}`);
-  const ok = s.payment_status === "paid" && s.currency === "usd" && Number(s.amount_total) >= Math.round(Number(env.PRICE_USD) * 100);
-  if (!ok) return page("Payment not completed", `<p>Stripe did not confirm this payment${s.payment_status ? ` (status: ${esc(s.payment_status)})` : ""}. You can try again.</p><p><a class="btn" href="/stripe">Try again</a></p>${backLink(env)}`, 402);
+  const items = codeItems(s.metadata && s.metadata.items).filter(k => catalog(env)[k]);
+  const ok = items.length && s.payment_status === "paid" && s.currency === "usd" && Number(s.amount_total) >= Math.round(cartTotal(env, items, "usd") * 100);
+  if (!ok) return page("Payment not completed", `<p>Stripe did not confirm this payment${s.payment_status ? ` (status: ${esc(s.payment_status)})` : ""}. You can try again.</p><p><a class="btn" href="/stripe?items=${itemsCode(items.length ? items : ["kerv"])}">Try again</a></p>${backLink(env)}`, 402);
   const ref = String(s.payment_intent || s.id);
   const email = (s.customer_details && s.customer_details.email) || "";
-  return await deliver(env, "st-" + ref.replace(/^pi_/, ""), "Card payment", ref, email);
+  return await deliver(env, "st-" + ref.replace(/^pi_/, ""), "Card payment", ref, email, items);
 }
 
 /* ---------- PayPal (PayPal balance or debit/credit card) ---------- */
@@ -328,7 +375,8 @@ async function ppToken(env) {
   }
   return j.access_token;
 }
-async function paypalStart(env, card) {
+async function paypalStart(env, card, items) {
+  const c = catalog(env), total = money(cartTotal(env, items, "usd"));
   const tok = await ppToken(env);
   const self = env.WORKER_URL || "https://kerv-pay.kimyondabeat.workers.dev";
   const res = await fetch(`${ppBase(env)}/v2/checkout/orders`, {
@@ -336,7 +384,11 @@ async function paypalStart(env, card) {
     headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json", "PayPal-Request-Id": crypto.randomUUID() },
     body: JSON.stringify({
       intent: "CAPTURE",
-      purchase_units: [{ reference_id: "KERV", description: "KERV - Kompa Drum Engine v1.0 (digital download)", amount: { currency_code: "USD", value: String(env.PRICE_USD) } }],
+      purchase_units: [{
+        reference_id: "KIMYONDABEAT", custom_id: itemsCode(items), description: cartNames(env, items) + " (digital download)",
+        amount: { currency_code: "USD", value: total, breakdown: { item_total: { currency_code: "USD", value: total } } },
+        items: items.map(k => ({ name: c[k].name, quantity: "1", category: "DIGITAL_GOODS", unit_amount: { currency_code: "USD", value: money(c[k].usd) } })),
+      }],
       payment_source: { paypal: { experience_context: {
         brand_name: "KIMYONDABEAT", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW",
         landing_page: card ? "GUEST_CHECKOUT" : "LOGIN",
@@ -362,10 +414,12 @@ async function paypalFinish(url, env) {
     j = await res.json().catch(() => ({}));
   }
   const cap = j.purchase_units && j.purchase_units[0] && j.purchase_units[0].payments && j.purchase_units[0].payments.captures && j.purchase_units[0].payments.captures[0];
-  const ok = j.status === "COMPLETED" && cap && cap.status === "COMPLETED" && cap.amount && cap.amount.currency_code === "USD" && Number(cap.amount.value) >= Number(env.PRICE_USD);
-  if (!ok) return page("Payment not completed", `<p>PayPal did not confirm this payment${cap && cap.status ? ` (status: ${esc(cap.status)})` : ""}. You can try again.</p><p><a class="btn" href="/paypal">Try again</a></p>${backLink(env)}`, 402);
+  const pu = j.purchase_units && j.purchase_units[0];
+  const items = codeItems((cap && cap.custom_id) || (pu && pu.custom_id)).filter(k => catalog(env)[k]);
+  const ok = items.length && j.status === "COMPLETED" && cap && cap.status === "COMPLETED" && cap.amount && cap.amount.currency_code === "USD" && Number(cap.amount.value) >= cartTotal(env, items, "usd") - 0.001;
+  if (!ok) return page("Payment not completed", `<p>PayPal did not confirm this payment${cap && cap.status ? ` (status: ${esc(cap.status)})` : ""}. You can try again.</p><p><a class="btn" href="/paypal?items=${itemsCode(items.length ? items : ["kerv"])}">Try again</a></p>${backLink(env)}`, 402);
   const payerEmail = (j.payer && j.payer.email_address) || (j.payment_source && j.payment_source.paypal && j.payment_source.paypal.email_address) || "";
-  return await deliver(env, "pp-" + cap.id, "PayPal transaction", cap.id, payerEmail);
+  return await deliver(env, "pp-" + cap.id, "PayPal transaction", cap.id, payerEmail, items);
 }
 
 // What a buyer can download (keys in the R2 bucket "kerv-files")
@@ -374,7 +428,10 @@ const DOWNLOADS = {
   win2:  { file: "KERV_v1.0_Setup_NoAdmin.exe", label: "Windows installer (no admin)", note: "Use this one if the first installer shows an error", type: "application/vnd.microsoft.portable-executable" },
   mac:   { file: "KERV_v1.0_Mac.pkg",           label: "Mac installer",                note: "macOS 10.13+ · VST3 + AU + Standalone", type: "application/octet-stream" },
   all:   { file: "KERV_v1.0_Complete.zip",      label: "Everything (zip)",             note: "Windows + Mac + install guide", type: "application/zip" },
+  newera: { file: "NEW_ERA_v1.0.kervx",         label: "NEW ERA expansion (.kervx)",   note: "In KERV: Editor → Expansions → IMPORT", type: "application/octet-stream" },
 };
+// what a download id gives: "pp-8AB12__kerv_newera" -> ["kerv","newera"]; ids from before the shop -> ["kerv"]
+function idItems(id) { const i = id.indexOf("__"); return i < 0 ? ["kerv"] : codeItems(id.slice(i + 2)); }
 
 async function download(url, env, req) {
   const t = url.searchParams.get("t") || "";
@@ -383,14 +440,17 @@ async function download(url, env, req) {
     return page("Link expired", `<p>This download link is not valid any more. Contact me on WhatsApp with your MonCash transaction number for a new one.</p>${backLink(env)}`, 403);
   }
 
+  const c = catalog(env), items = idItems(txId).filter(k => c[k]);
+  const allowed = items.flatMap(k => c[k].files);
   const which = url.searchParams.get("f");
-  if (!which || !DOWNLOADS[which]) {
+  if (!which || !allowed.includes(which) || !DOWNLOADS[which]) {
     const q = encodeURIComponent(t);
     const btn = (k, main) => `<p style="margin:14px 0 4px"><a class="btn" ${main ? "" : 'style="background:#2A2438;border:1px solid #8B5CF6"'} href="/download?t=${q}&f=${k}">${esc(DOWNLOADS[k].label)}</a></p><p class="small" style="margin:0">${esc(DOWNLOADS[k].note)}</p>`;
-    return page("Download KERV", `<p>Thank you for buying KERV! Choose your computer:</p>
-      ${btn("win", true)}${btn("mac", true)}
-      <hr style="border:0;border-top:1px solid #37314A;margin:22px 0 6px">
-      ${btn("win2", false)}${btn("all", false)}
+    const block = k => k === "kerv"
+      ? `<h2 style="margin:22px 0 4px;font-size:19px">${esc(c.kerv.name)}</h2><p class="small" style="margin:0">Choose your computer:</p>
+         ${btn("win", true)}${btn("mac", true)}<div style="margin-top:14px;border-top:1px solid #37314A">${btn("win2", false)}${btn("all", false)}</div>`
+      : `<h2 style="margin:22px 0 4px;font-size:19px">${esc(c[k].name)}</h2>${c[k].files.map(f => btn(f, true)).join("")}`;
+    return page("Your downloads", `<p>Thank you for your order!</p>${items.map(block).join("")}
       <p class="small" style="margin-top:22px">Keep this link: it works any time, on any computer.</p>${backLink(env)}`);
   }
 
@@ -423,9 +483,9 @@ async function sign(env, msg) {
 }
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-function backLink(env) { return env.SITE_URL ? `<p><a href="${esc(env.SITE_URL)}">← Back to KERV</a></p>` : ""; }
+function backLink(env) { return env.SITE_URL ? `<p><a href="${esc(env.SITE_URL)}">← Back to the shop</a></p>` : ""; }
 function page(title, body, status = 200) {
-  return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · KERV</title>
+  return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · KIMYONDABEAT</title>
 <style>body{margin:0;background:#09090D;color:#fff;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
 main{max-width:520px;width:100%;background:#15131D;border:1px solid #37314A;border-radius:18px;padding:28px}h1{margin:0 0 12px;font-size:26px;color:#C4A5FF}
 a{color:#C4A5FF}.btn{display:inline-block;background:#8B5CF6;color:#fff;text-decoration:none;border-radius:999px;padding:12px 24px;font-weight:600}.small{color:#A1A1AA;font-size:14px}
