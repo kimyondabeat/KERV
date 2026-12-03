@@ -5,8 +5,8 @@ compatibility_date = "2026-11-01"
 [vars]
 MONCASH_MODE = "sandbox"          # change to "live" when the live keys are in
 PAYPAL_MODE = "sandbox"           # set automatically by the deploy workflow
-PRICE_USD = "29.99"               # KERV price on PayPal / card
-PRICE_HTG = "4000"                # KERV price in gourdes ($29.99)
+PRICE_USD = "45.99"
+PRICE_HTG = "6000"
 MONCASH_NUMBER = "4443 9868"
 SITE_URL = "https://kimyondabeat.com"
 EMAIL_FROM = "KIMYONDABEAT <no-reply@kimyondabeat.com>"
