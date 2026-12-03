@@ -552,6 +552,16 @@ void MainView::loadPresetIndex (int index)
     kitChanged();
 }
 
+void MainView::loadExpansionKit (const juce::String& expansion)
+{
+    for (size_t i = 0; i < factoryPresets.size(); ++i)
+        if (factoryPresets[i]->getStringAttribute ("expansion") == expansion)
+        {
+            loadPresetIndex ((int) i);
+            return;
+        }
+}
+
 void MainView::savePreset()
 {
     auto* w = new juce::AlertWindow ("KIT MAKER", "Name your kit:", juce::MessageBoxIconType::NoIcon, this);

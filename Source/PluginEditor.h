@@ -285,6 +285,7 @@ public:
     void stepPadSound (int pad, int delta);
     void kitChanged();
     void expansionsChanged(); // after an import or a removal
+    void loadExpansionKit (const juce::String& expansion); // first kit of a freshly imported expansion
     void openPadInLibrary (int pad);   // EDITOR + the pad's category
     void setHome (bool home);
     void updateCentre(); // library or the expansions page

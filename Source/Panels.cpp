@@ -268,6 +268,8 @@ void ExpansionPanel::importFile()
         const bool ok = Library::get().importExpansion (file, message);
         status = ok ? message + " installed" : juce::String();
         main.expansionsChanged();
+        if (ok)
+            main.loadExpansionKit (message); // its kit goes straight onto the pads
         if (! ok)
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "EXPANSION", message, "OK", this);
     });
