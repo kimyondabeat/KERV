@@ -239,43 +239,54 @@ const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 function manualStart(env, items, err = "", v = {}) {
-  const htg = cartTotal(env, items, "htg").toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
+  const htg = cartTotal(env, items, "htg").toLocaleString("fr-FR").replace(/ | /g, " ");
   const name = env.MONCASH_NAME ? ` (${esc(env.MONCASH_NAME)})` : "";
-  return page("Peye ak MonCash", `
+  return page("Pay with MonCash", `
     ${err ? `<p style="color:#F87171"><b>${esc(err)}</b></p>` : ""}
-    <p>Lòd: <b>${esc(cartNames(env, items))}</b></p>
-    <p><b>1.</b> Voye <b>${htg} HTG</b> sou MonCash nimewo sa a${name}:</p>
+    <p>Order: <b>${esc(cartNames(env, items))}</b></p>
+    <p><b>1.</b> Send <b>${htg} HTG</b> to this MonCash number${name}:</p>
     <p style="font-size:28px;font-weight:700;letter-spacing:1px;margin:6px 0 14px">${esc(env.MONCASH_NUMBER)}</p>
-    <p><b>2.</b> Ranpli fòm sa a ak enfòmasyon peman an. Lè m fin verifye l, w ap resevwa lyen telechajman an nan imèl ou.</p>
-    <form method="post" action="/moncash/manual" class="f">
+    <p><b>2.</b> Add your MonCash receipt and your email.</p>
+    <form method="post" action="/moncash/manual" enctype="multipart/form-data" class="f">
       <input type="hidden" name="items" value="${esc(itemsCode(items))}">
-      <label for="tx">Nimewo tranzaksyon MonCash la</label>
-      <input id="tx" name="tx" required maxlength="40" inputmode="numeric" placeholder="ex: 1234567890" value="${esc(v.tx || "")}">
-      <label for="ph">Nimewo telefòn ki peye a</label>
-      <input id="ph" name="phone" required maxlength="20" inputmode="tel" placeholder="ex: 3700 0000" value="${esc(v.phone || "")}">
-      <label for="em">Imèl ou (pou resevwa lyen telechajman an)</label>
+      <label for="rc">MonCash receipt (screenshot or PDF)</label>
+      <input id="rc" name="receipt" type="file" required accept="image/*,application/pdf">
+      <label for="em">Your email (to get the download link)</label>
       <input id="em" name="email" type="email" required autocomplete="email" placeholder="you@example.com" value="${esc(v.email || "")}">
-      <button class="btn" type="submit">Voye</button>
+      <button class="btn" type="submit">Send</button>
     </form>
-    <p class="small">Verifikasyon an fèt alamen, li ka pran kèk minit rive kèk èdtan. Kenbe mesaj MonCash la kòm prèv peman.</p>
     ${backLink(env)}`);
 }
+
+const MAX_RECEIPT = 10 * 1024 * 1024;
+// what the uploaded receipt really is, from its first bytes (never trust the browser's type)
+function receiptKind(b) {
+  const h = (i, n) => [...b.slice(i, i + n)].map(x => x.toString(16).padStart(2, "0")).join("");
+  const a = (i, n) => String.fromCharCode(...b.slice(i, i + n));
+  if (h(0, 3) === "ffd8ff") return { ext: "jpg", type: "image/jpeg" };
+  if (h(0, 4) === "89504e47") return { ext: "png", type: "image/png" };
+  if (a(0, 4) === "%PDF") return { ext: "pdf", type: "application/pdf" };
+  if (a(0, 4) === "RIFF" && a(8, 4) === "WEBP") return { ext: "webp", type: "image/webp" };
+  if (a(4, 4) === "ftyp" && /^(heic|heix|hevc|mif1|msf1|heif)$/.test(a(8, 4))) return { ext: "heic", type: "image/heic" };
+  return null;
+}
+function toB64(b) { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
 
 async function manualSubmit(req, env) {
   const f = await req.formData();
   const items = cartItems(new URL("https://x/?items=" + encodeURIComponent(String(f.get("items") || ""))), env);
   if (!items) return emptyCart(env);
-  const v = {
-    items: itemsCode(items),
-    tx: String(f.get("tx") || "").trim().slice(0, 40),
-    phone: String(f.get("phone") || "").trim().slice(0, 20),
-    email: String(f.get("email") || "").trim().slice(0, 200),
-  };
-  if (!/^[A-Za-z0-9-]{4,40}$/.test(v.tx)) return manualStart(env, items, "Nimewo tranzaksyon an pa bon.", v);
-  if (!/^[+0-9 ()-]{8,20}$/.test(v.phone)) return manualStart(env, items, "Nimewo telefòn nan pa bon.", v);
-  if (!EMAIL_RE.test(v.email)) return manualStart(env, items, "Imèl la pa bon.", v);
+  const v = { items: itemsCode(items), email: String(f.get("email") || "").trim().slice(0, 200) };
+  const file = f.get("receipt");
+  if (!file || typeof file === "string" || !file.size) return manualStart(env, items, "Please add your MonCash receipt.", v);
+  if (file.size > MAX_RECEIPT) return manualStart(env, items, "The receipt file is too big (10 MB max).", v);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = receiptKind(bytes);
+  if (!kind) return manualStart(env, items, "The receipt must be a picture (JPG, PNG, HEIC) or a PDF.", v);
+  if (!EMAIL_RE.test(v.email)) return manualStart(env, items, "This email is not valid.", v);
   if (!env.RESEND_API_KEY || !env.OWNER_EMAIL) throw new Error("manual MonCash needs RESEND_API_KEY and OWNER_EMAIL");
 
+  v.ref = Date.now().toString(36).toUpperCase() + crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().slice(0, 4);
   const d = b64u(JSON.stringify({ ...v, at: Date.now() }));
   const approve = `${selfUrl(env)}/moncash/approve?d=${d}&s=${await sign(env, `approve.${d}`)}`;
   const htg = esc(cartTotal(env, items, "htg")), what = esc(cartNames(env, items));
@@ -285,19 +296,21 @@ async function manualSubmit(req, env) {
     body: JSON.stringify({
       from: env.EMAIL_FROM || "KIMYONDABEAT <no-reply@kimyondabeat.com>",
       to: [env.OWNER_EMAIL], reply_to: v.email,
-      subject: `MonCash ${cartNames(env, items)}: ${v.tx} – verifye ${cartTotal(env, items, "htg")} HTG`,
+      subject: `MonCash ${cartNames(env, items)}: ${v.ref} – verifye ${cartTotal(env, items, "htg")} HTG`,
+      attachments: [{ filename: `moncash-${v.ref}.${kind.ext}`, content: toB64(bytes) }],
       html: `<div style="font-family:Arial,sans-serif;max-width:520px">
         <h2>Nouvo peman MonCash</h2>
-        <p>Lòd: <b>${what}</b><br>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan pou verifye: <b>${htg} HTG</b></p>
-        <p>1. Louvri app MonCash ou, verifye tranzaksyon sa a rive vre ak ${htg} HTG.<br>2. Si l bon, klike bouton an pou voye lòd la bay moun nan.</p>
+        <p>Lòd: <b>${what}</b><br>Referans: <b>${esc(v.ref)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan pou verifye: <b>${htg} HTG</b></p>
+        <p>Resi moun nan voye a nan fichye ki atache ak imèl sa a.</p>
+        <p>1. Gade resi a, epi verifye nan app MonCash ou ke ${htg} HTG rive vre.<br>2. Si l bon, klike bouton an pou voye lòd la bay moun nan.</p>
         <p style="margin:24px 0"><a href="${approve}" style="background:#16A34A;color:#fff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:bold">Apwouve epi voye lòd la</a></p>
         <p style="color:#666;font-size:13px">Si peman an pa bon, pa klike. Ou ka reponn imèl sa a pou ekri moun nan dirèkteman.</p></div>`,
     }),
   });
   if (!res.ok) { console.error("Resend owner error", res.status, (await res.text()).slice(0, 300)); throw new Error("owner email failed"); }
-  return page("Mèsi! Peman an ap verifye", `
-    <p>Nou resevwa enfòmasyon peman ou an (tranzaksyon <b>${esc(v.tx)}</b>).</p>
-    <p>Lè peman an fin verifye, w ap resevwa lyen telechajman an sou <b>${esc(v.email)}</b>. Gade nan spam tou.</p>
+  return page("Thank you!", `
+    <p>We got your MonCash receipt (reference <b>${esc(v.ref)}</b>).</p>
+    <p>Your download link will be sent to <b>${esc(v.email)}</b>. Check your spam folder too.</p>
     ${backLink(env)}`);
 }
 
@@ -309,12 +322,12 @@ async function manualApprove(url, req, env) {
   // GET only shows a confirm button, so an email scanner opening the link sends nothing
   if (req.method !== "POST") {
     return page("Apwouve peman MonCash", `
-      <p>Lòd: <b>${esc(cartNames(env, items))}</b><br>Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Montan: <b>${esc(cartTotal(env, items, "htg"))} HTG</b></p>
+      <p>Lòd: <b>${esc(cartNames(env, items))}</b><br>${v.ref ? `Referans: <b>${esc(v.ref)}</b>` : `Tranzaksyon: <b>${esc(v.tx)}</b><br>Telefòn: <b>${esc(v.phone)}</b>`}<br>Imèl: <b>${esc(v.email)}</b><br>Montan: <b>${esc(cartTotal(env, items, "htg"))} HTG</b></p>
       <p>Èske w verifye nan app MonCash ou ke peman sa a rive?</p>
       <form method="post" class="f"><button class="btn" type="submit">Wi, voye lòd la ba li</button></form>`);
   }
-  const id = "mc-" + v.tx.replace(/[^\w-]/g, "").replace(/__+/g, "_") + "__" + itemsCode(items);
-  const r = await emailLink(env, id, v.email, `MonCash transaction: ${v.tx}`);
+  const id = "mc-" + String(v.ref || v.tx).replace(/[^\w-]/g, "").replace(/__+/g, "_") + "__" + itemsCode(items);
+  const r = await emailLink(env, id, v.email, v.ref ? `MonCash payment: ${v.ref}` : `MonCash transaction: ${v.tx}`);
   if (!r.ok) return page("Imèl la pa ale", `<p>Imèl la pa t ka voye. Voye lyen sa a bay moun nan pa WhatsApp:</p><p style="word-break:break-all">${esc(r.link)}</p>`, 502);
   return page("Lòd la voye ✅", `<p>Lyen telechajman an voye bay <b>${esc(v.email)}</b>. Ou resevwa yon kopi tou.</p>`);
 }
@@ -492,6 +505,6 @@ function page(title, body, status = 200) {
 <style>body{margin:0;background:#09090D;color:#fff;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
 main{max-width:520px;width:100%;background:#15131D;border:1px solid #37314A;border-radius:18px;padding:28px}h1{margin:0 0 12px;font-size:26px;color:#C4A5FF}
 a{color:#C4A5FF}.btn{display:inline-block;background:#8B5CF6;color:#fff;text-decoration:none;border-radius:999px;padding:12px 24px;font-weight:600}.small{color:#A1A1AA;font-size:14px}
-.f{display:flex;flex-direction:column;gap:10px;margin:20px 0}.f label{font-weight:600}.f input{font:16px system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #37314A;background:#09090D;color:#fff}.f button{border:0;cursor:pointer;font:600 16px system-ui,sans-serif}</style>
+.f{display:flex;flex-direction:column;gap:10px;margin:20px 0}.f label{font-weight:600}.f input{font:16px system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #37314A;background:#09090D;color:#fff}.f button{border:0;cursor:pointer;font:600 16px system-ui,sans-serif}.f input[type=file]{padding:10px;color:#C9C3DA}.f input[type=file]::file-selector-button{margin-right:12px;border:0;border-radius:999px;padding:9px 16px;background:#2A2438;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}</style>
 </head><body><main><h1>${esc(title)}</h1>${body}</main></body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
