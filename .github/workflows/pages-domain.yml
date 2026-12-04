@@ -1,0 +1,29 @@
+# Attaches kimyondabeat.com (and www) to the Cloudflare Pages project and reports the status.
+name: Pages custom domain
+
+on:
+  workflow_dispatch:
+
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Attach and check
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api() { curl -s -H "Authorization: Bearer $T" -H "Content-Type: application/json" "$@"; }
+          echo "== zone"
+          api "https://api.cloudflare.com/client/v4/zones?name=kimyondabeat.com" | jq -c '{ok: .success, errors: .errors, zones: [.result[]? | {name, status, name_servers, plan: .plan.name}]}'
+          for d in kimyondabeat.com www.kimyondabeat.com; do
+            echo "== add $d"
+            api -X POST "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects/kimyondabeat/domains" -d "{\"name\":\"$d\"}" | jq -c '{ok: .success, errors: .errors, status: .result.status}'
+          done
+          sleep 20
+          echo "== domains"
+          api "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects/kimyondabeat/domains" | jq -c '.result[]? | {name, status, verification: .verification_data, validation: .validation_data}'
+          echo "== dns"
+          for d in kimyondabeat.com www.kimyondabeat.com; do echo "$d: $(dig +short $d | tr '\n' ' ')  NS: $(dig +short NS kimyondabeat.com | tr '\n' ' ')"; done
+          echo "== http"
+          curl -s -o /dev/null -w "https://kimyondabeat.com HTTP %{http_code}\n" https://kimyondabeat.com || true
