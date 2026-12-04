@@ -14,12 +14,12 @@ jobs:
         run: |
           W=https://kerv-pay.kimyondabeat.workers.dev
           KEY=$(printf '%s' "$MC_SB_SECRET" | sha256sum | cut -c1-64 | tr -d '\n')
-          MSG="test-r2__kerv_newera_djazz_obsession.0"
+          MSG="test-r2__kerv_newera_djazz_obsession_industry.0"
           SIG=$(printf '%s' "$MSG" | openssl dgst -sha256 -hmac "$KEY" -binary | base64 | tr '+/' '-_' | tr -d '=')
           T="$MSG.$SIG"
           echo "page:"; curl -s -o page.html -w "  HTTP %{http_code}\n" "$W/download?t=$T"; grep -o 'f=[a-z0-9]*' page.html | tr '\n' ' '; echo
-          for f in win win2 mac all newera djazz obsession; do
+          for f in win win2 mac all newera djazz obsession industry; do
             printf "%-5s" $f; curl -s -o /dev/null -r 0-99 -w "HTTP %{http_code}  %{content_type}  %{size_download} bytes  range=%header{content-range}\n" "$W/download?t=$T&f=$f"
           done
-          echo "full obsession zip:"; curl -s -o ob.zip -w "  HTTP %{http_code}  %{size_download} bytes\n" "$W/download?t=$T&f=obsession"; sha256sum ob.zip; unzip -l ob.zip | tail -1
-          echo "checkout:"; for i in obsession kerv,newera,djazz,obsession; do for r in paypal card pay; do printf "%-18s %-7s" $i $r; curl -s -o p.html -w "HTTP %{http_code}  %{redirect_url}\n" "$W/$r?items=$i" | cut -c1-90; done; grep -o '[0-9][0-9 .,]*HTG\|USD [0-9.]*\|\$[0-9.]*' p.html | sort -u | tr '\n' ' '; echo; done
+          echo "full industry zip:"; curl -s -o ob.zip -w "  HTTP %{http_code}  %{size_download} bytes\n" "$W/download?t=$T&f=industry"; sha256sum ob.zip; unzip -l ob.zip | tail -1
+          echo "checkout:"; for i in industry kerv,newera,djazz,obsession,industry; do for r in paypal card pay; do printf "%-18s %-7s" $i $r; curl -s -o p.html -w "HTTP %{http_code}  %{redirect_url}\n" "$W/$r?items=$i" | cut -c1-90; done; grep -o '[0-9][0-9 .,]*HTG\|USD [0-9.]*\|\$[0-9.]*' p.html | sort -u | tr '\n' ' '; echo; done
