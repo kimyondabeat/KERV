@@ -58,6 +58,7 @@ export default {
       if (["/pay", "/paypal", "/card", "/stripe"].includes(url.pathname) && !cartItems(url, env)) return emptyCart(env);
       if (url.pathname === "/pay") return manualMode(env) ? manualStart(env, cartItems(url, env)) : await startPayment(env, cartItems(url, env));
       if (url.pathname === "/moncash/manual" && req.method === "POST") return await manualSubmit(req, env);
+      if (url.pathname === "/contact" && req.method === "POST") return await contact(req, env);
       if (url.pathname === "/moncash/approve") return await manualApprove(url, req, env);
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
       if (url.pathname === "/paypal") return await paypalStart(env, false, cartItems(url, env));
@@ -312,6 +313,36 @@ async function manualSubmit(req, env) {
     <p>We got your MonCash receipt (reference <b>${esc(v.ref)}</b>).</p>
     <p>Your download link will be sent to <b>${esc(v.email)}</b>. Check your spam folder too.</p>
     ${backLink(env)}`);
+}
+
+/* ---------- contact form on the site ---------- */
+const SUBJECTS = ["Services", "Orders and payments", "Support", "Other"];
+async function contact(req, env) {
+  const f = await req.formData();
+  const v = {
+    name: String(f.get("name") || "").trim().slice(0, 80), email: String(f.get("email") || "").trim().slice(0, 200),
+    subject: String(f.get("subject") || ""), message: String(f.get("message") || "").trim().slice(0, 4000),
+  };
+  const back = `<p><a class="btn" href="${esc(env.SITE_URL || selfUrl(env))}">← Back to the site</a></p>`;
+  if (String(f.get("website") || "")) return page("Message sent", `<p>Thank you! Your message was sent.</p>${back}`);   // bot trap
+  if (!v.name || !EMAIL_RE.test(v.email) || !SUBJECTS.includes(v.subject) || v.message.length < 2)
+    return page("Message not sent", `<p>Please fill in your name, a valid email, a subject and your message, then try again.</p>${back}`, 400);
+  if (!env.RESEND_API_KEY || !env.OWNER_EMAIL) throw new Error("contact needs RESEND_API_KEY and OWNER_EMAIL");
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM || "KIMYONDABEAT <no-reply@kimyondabeat.com>",
+      to: [env.OWNER_EMAIL], reply_to: v.email,
+      subject: `[Contact] ${v.subject} – ${v.name}`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px"><h2>Nouvo mesaj sou sit la</h2>
+        <p>Non: <b>${esc(v.name)}</b><br>Imèl: <b>${esc(v.email)}</b><br>Sijè: <b>${esc(v.subject)}</b></p>
+        <p style="white-space:pre-wrap;background:#f4f4f6;padding:14px;border-radius:8px">${esc(v.message)}</p>
+        <p style="color:#666;font-size:13px">Reponn imèl sa a pou w ekri moun nan dirèkteman.</p></div>`,
+    }),
+  });
+  if (!res.ok) { console.error("Resend contact error", res.status, (await res.text()).slice(0, 300)); return page("Message not sent", `<p>Something went wrong. Please try again in a few minutes.</p>${back}`, 502); }
+  return page("Message sent", `<p>Thank you, ${esc(v.name)}! Your message was sent. You will get an answer at <b>${esc(v.email)}</b>.</p>${back}`);
 }
 
 async function manualApprove(url, req, env) {
