@@ -1,0 +1,26 @@
+# Decrypts files in r2-incoming/ (encrypted so the public repo can't open them) and puts them in the private R2 bucket.
+name: Upload incoming files to R2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decrypt and upload
+        env:
+          MC_SB_SECRET: ${{ secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -e
+          KEY=$(printf 'r2-upload:%s' "$MC_SB_SECRET" | sha256sum | cut -c1-64)
+          for enc in r2-incoming/*.enc; do
+            f=$(basename "$enc" .enc)
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "pass:$KEY" -in "$enc" -out "/tmp/$f"
+            [ "$(sha256sum "/tmp/$f" | cut -c1-64)" = "$(cat "r2-incoming/$f.sha256")" ] || { echo "::error::checksum mismatch for $f"; exit 1; }
+            npx --yes wrangler@3 r2 object put "kerv-files/$f" --file "/tmp/$f"
+            echo "UPLOADED $f $(stat -c %s "/tmp/$f") bytes"
+          done
