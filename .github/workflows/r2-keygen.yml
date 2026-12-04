@@ -1,0 +1,23 @@
+# Makes (once) an upload key pair. The private key stays in the private R2 bucket; only the public key is printed.
+name: R2 upload key
+
+on:
+  workflow_dispatch:
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make or read the key
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -e
+          cd /tmp
+          if ! npx --yes wrangler@3 r2 object get kerv-files/_keys/upload.pem --file upload.pem 2>/dev/null || ! grep -q PRIVATE upload.pem; then
+            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out upload.pem
+            npx --yes wrangler@3 r2 object put kerv-files/_keys/upload.pem --file upload.pem
+          fi
+          echo "PUBLIC KEY:"
+          openssl pkey -in upload.pem -pubout

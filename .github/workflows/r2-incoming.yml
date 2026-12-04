@@ -1,4 +1,5 @@
 # Decrypts files in r2-incoming/ (encrypted so the public repo can't open them) and puts them in the private R2 bucket.
+# Each file X comes as X.key (AES key wrapped with the upload public key), X.enc.part* and X.sha256.
 name: Upload incoming files to R2
 
 on:
@@ -11,15 +12,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Decrypt and upload
         env:
-          MC_SB_SECRET: ${{ secrets.MONCASH_SANDBOX_CLIENT_SECRET }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -e
-          KEY=$(printf 'r2-upload:%s' "$MC_SB_SECRET" | sha256sum | cut -c1-64)
-          for enc in r2-incoming/*.enc; do
-            f=$(basename "$enc" .enc)
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "pass:$KEY" -in "$enc" -out "/tmp/$f"
+          npx --yes wrangler@3 r2 object get kerv-files/_keys/upload.pem --file /tmp/upload.pem
+          for k in r2-incoming/*.key; do
+            f=$(basename "$k" .key)
+            KEY=$(openssl pkeyutl -decrypt -inkey /tmp/upload.pem -pkeyopt rsa_padding_mode:oaep -in "$k")
+            cat r2-incoming/"$f".enc.part* | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "pass:$KEY" -out "/tmp/$f"
             [ "$(sha256sum "/tmp/$f" | cut -c1-64)" = "$(cat "r2-incoming/$f.sha256")" ] || { echo "::error::checksum mismatch for $f"; exit 1; }
             npx --yes wrangler@3 r2 object put "kerv-files/$f" --file "/tmp/$f"
             echo "UPLOADED $f $(stat -c %s "/tmp/$f") bytes"
