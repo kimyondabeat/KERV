@@ -11,7 +11,7 @@
 //   GET /stripe/return           -> Stripe sends the buyer back here; we verify the session is paid
 //   GET /paypal/return           -> PayPal sends the buyer back here; we capture and verify the payment
 // Secrets (wrangler secret put ...): MONCASH_CLIENT_ID, MONCASH_CLIENT_SECRET, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, SIGNING_KEY
-// Vars (wrangler.toml): MONCASH_MODE / PAYPAL_MODE ("sandbox" | "live"), PRICE_HTG, PRICE_USD, NEWERA_USD, NEWERA_HTG (empty = not on sale), SITE_URL
+// Vars (wrangler.toml): MONCASH_MODE / PAYPAL_MODE ("sandbox" | "live"), PRICE_HTG, PRICE_USD, NEWERA_USD, NEWERA_HTG, DJAZZ_USD, DJAZZ_HTG (empty = not on sale), SITE_URL
 // Cart: /paypal, /card, /pay take ?items=kerv,newera ; prices come from catalog() only
 // Optional bindings: ORDERS (KV, limits re-use of a payment), FILES (R2 bucket holding the zip)
 
@@ -33,6 +33,8 @@ function catalog(env) {
               desc: "Kompa drum plugin (VST3, AU, standalone) - Windows and Mac", files: ["win", "mac", "win2", "all"] },
     newera: { name: "NEW ERA - KERV Expansion", short: "NEW ERA", usd: Number(env.NEWERA_USD || 0), htg: Number(env.NEWERA_HTG || 0),
               on: !!(env.NEWERA_USD && env.NEWERA_HTG), desc: "50 sounds + 1 kit for KERV (.kervx)", files: ["newera"] },
+    djazz:  { name: "DJAZZ - Kompa Drum Loop Kit", short: "DJAZZ", usd: Number(env.DJAZZ_USD || 0), htg: Number(env.DJAZZ_HTG || 0),
+              on: !!(env.DJAZZ_USD && env.DJAZZ_HTG), desc: "15 Kompa drum loops + stems (WAV)", files: ["djazz"] },
   };
 }
 // "?items=kerv,newera" -> ["kerv","newera"] (only products on sale; KERV when nothing is given)
@@ -429,6 +431,7 @@ const DOWNLOADS = {
   mac:   { file: "KERV_v1.0_Mac.pkg",           label: "Mac installer",                note: "macOS 10.13+ · VST3 + AU + Standalone", type: "application/octet-stream" },
   all:   { file: "KERV_v1.0_Complete.zip",      label: "Everything (zip)",             note: "Windows + Mac + install guide", type: "application/zip" },
   newera: { file: "NEW_ERA_v1.0.kervx",         label: "NEW ERA expansion (.kervx)",   note: "In KERV: Editor → Expansions → IMPORT", type: "application/octet-stream" },
+  djazz:  { file: "DJAZZ_v1.0.zip",             label: "DJAZZ drum loop kit (zip)",   note: "15 loops + stems · WAV 48 kHz", type: "application/zip" },
 };
 // what a download id gives: "pp-8AB12__kerv_newera" -> ["kerv","newera"]; ids from before the shop -> ["kerv"]
 function idItems(id) { const i = id.indexOf("__"); return i < 0 ? ["kerv"] : codeItems(id.slice(i + 2)); }
