@@ -16,7 +16,7 @@ OBSESSION_HTG = "1560"
 INDUSTRY_USD = "13.00"
 INDUSTRY_HTG = "1700"
 MONCASH_NUMBER = "4443 9868"
-SITE_URL = "https://kimyondabeat.pages.dev"   # switch to https://kimyondabeat.com once the domain is attached
+SITE_URL = "https://kimyondabeat.com"
 EMAIL_FROM = "KIMYONDABEAT <no-reply@kimyondabeat.com>"
 OWNER_EMAIL = "kimyondabeat@gmail.com"   # gets a copy of every sale email; buyers' replies go here
 

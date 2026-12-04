@@ -32,4 +32,6 @@ jobs:
           echo "== dns"
           for d in kimyondabeat.com www.kimyondabeat.com; do echo "$d: $(dig +short $d | tr '\n' ' ')  NS: $(dig +short NS kimyondabeat.com | tr '\n' ' ')"; done
           echo "== http"
-          curl -s -o /dev/null -w "https://kimyondabeat.com HTTP %{http_code}\n" https://kimyondabeat.com || true
+          for u in https://kimyondabeat.com https://www.kimyondabeat.com https://kimyondabeat.com/kerv-cover.jpg; do
+            curl -s -o /tmp/p -w "$u HTTP %{http_code} %{size_download} bytes  " "$u"; grep -o "<title>[^<]*" /tmp/p | head -1; echo
+          done
