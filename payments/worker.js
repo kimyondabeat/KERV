@@ -480,7 +480,7 @@ const DOWNLOADS = {
   mac:   { file: "KERV_v1.0_Mac.pkg",           label: "Mac installer",                note: "macOS 10.13+ · VST3 + AU + Standalone", type: "application/octet-stream" },
   all:   { file: "KERV_v1.0_Complete.zip",      label: "Everything (zip)",             note: "Windows + Mac + install guide", type: "application/zip" },
   newera: { file: "NEW_ERA_v1.0.kervx",         label: "NEW ERA expansion (.kervx)",   note: "In KERV: Editor → Expansions → IMPORT", type: "application/octet-stream" },
-  industry: { file: "INDUSTRY_v1.0.zip",        label: "INDUSTRY drum kit (zip)",     note: "90 sounds · WAV 24-bit", type: "application/zip" },
+  industry: { file: "INDUSTRY_v1.0.zip",        label: "INDUSTRY drum kit (zip)",     note: "90 sounds · WAV", type: "application/zip" },
   obsession: { file: "OBSESSION_v1.0.zip",       label: "OBSESSION drum kit (zip)",    note: "93 sounds · WAV", type: "application/zip" },
   djazz:  { file: "DJAZZ_v1.0.zip",             label: "DJAZZ drum loop kit (zip)",   note: "15 loops + stems · WAV 48 kHz", type: "application/zip" },
 };
