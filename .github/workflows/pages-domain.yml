@@ -16,11 +16,17 @@ jobs:
           api() { curl -s -H "Authorization: Bearer $T" -H "Content-Type: application/json" "$@"; }
           echo "== zone"
           api "https://api.cloudflare.com/client/v4/zones?name=kimyondabeat.com" | jq -c '{ok: .success, errors: .errors, zones: [.result[]? | {name, status, name_servers, plan: .plan.name}]}'
+          Z=$(api "https://api.cloudflare.com/client/v4/zones?name=kimyondabeat.com" | jq -r '.result[0].id')
+          for n in kimyondabeat.com www; do
+            echo "== dns record $n"
+            have=$(api "https://api.cloudflare.com/client/v4/zones/$Z/dns_records?type=CNAME&name=$( [ $n = www ] && echo www.kimyondabeat.com || echo kimyondabeat.com )" | jq '.result | length')
+            [ "$have" = "0" ] && api -X POST "https://api.cloudflare.com/client/v4/zones/$Z/dns_records" -d "{\"type\":\"CNAME\",\"name\":\"$n\",\"content\":\"kimyondabeat.pages.dev\",\"proxied\":true}" | jq -c '{ok: .success, errors: .errors}' || echo "already there"
+          done
           for d in kimyondabeat.com www.kimyondabeat.com; do
             echo "== add $d"
             api -X POST "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects/kimyondabeat/domains" -d "{\"name\":\"$d\"}" | jq -c '{ok: .success, errors: .errors, status: .result.status}'
           done
-          sleep 20
+          sleep 60
           echo "== domains"
           api "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects/kimyondabeat/domains" | jq -c '.result[]? | {name, status, verification: .verification_data, validation: .validation_data}'
           echo "== dns"
