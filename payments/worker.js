@@ -60,7 +60,7 @@ export default {
       if (["/pay", "/paypal", "/card", "/stripe"].includes(url.pathname) && !cartItems(url, env)) return emptyCart(env);
       if (url.pathname === "/pay") return manualMode(env) ? manualStart(env, cartItems(url, env)) : await startPayment(env, cartItems(url, env));
       if (url.pathname === "/moncash/manual" && req.method === "POST") return await manualSubmit(req, env);
-      if (url.pathname === "/contact" && req.method === "POST") return await contact(req, env);
+      if (url.pathname === "/contact" && (req.method === "POST" || url.searchParams.has("email"))) return await contact(req, env);
       if (url.pathname === "/moncash/approve") return await manualApprove(url, req, env);
       if (url.pathname === "/api/moncash/return") return await finishPayment(url, req, env);
       if (url.pathname === "/paypal") return await paypalStart(env, false, cartItems(url, env));
@@ -320,7 +320,8 @@ async function manualSubmit(req, env) {
 /* ---------- contact form on the site ---------- */
 const SUBJECTS = ["Services", "Orders and payments", "Support", "Other"];
 async function contact(req, env) {
-  const f = await req.formData();
+  // POST from a form, or GET from the site (the site runs in a sandbox that blocks form posts, so it opens a link)
+  const f = req.method === "POST" ? await req.formData() : new URL(req.url).searchParams;
   const v = {
     name: String(f.get("name") || "").trim().slice(0, 80), email: String(f.get("email") || "").trim().slice(0, 200),
     subject: String(f.get("subject") || ""), message: String(f.get("message") || "").trim().slice(0, 4000),
