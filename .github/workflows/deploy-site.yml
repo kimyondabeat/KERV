@@ -22,4 +22,4 @@ jobs:
       - name: Check
         run: |
           sleep 15
-          for p in / /kerv-cover.jpg /audio/djazz_01.mp3; do curl -s -o /dev/null -w "$p HTTP %{http_code} %{size_download}\n" "https://kimyondabeat.pages.dev$p"; done
+          for p in / /ads.txt /kerv-cover.jpg; do curl -s -o /dev/null -w "$p HTTP %{http_code} %{size_download}\n" "https://kimyondabeat.com$p"; done; curl -s https://kimyondabeat.com/ads.txt; curl -s https://kimyondabeat.com/ | grep -c "ca-pub-3487366251449281"
