@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KIMYONDABEAT Store</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,700;0,800;1,800;1,900&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE  the owner's mockup: a night studio lit in violet, premium beat store
+   IDEA   a producer's storefront; KERV on the studio monitor in the hero, products as cover art like sample-pack sleeves
+   PICTURE the hero slideshow of real KERV screens in a glowing monitor frame; covers drawn in CSS with the K logo
+   COLOUR near-black #07060B ground, violet #8B2CF5 leads, lilac #C9A2FF supports, white ink (one night palette)
+   TYPE   Montserrat 900 italic for titles, Anton italic on covers, Inter text
+   LAYOUT laptop: copy left, monitor right, featured covers in a row; phone: copy, monitor, covers stacked */
+:root{color-scheme:dark;--bg:#07060B;--s1:#110E19;--s2:#1A1525;--line:#241D33;--line2:#3A2D55;--tx:#fff;--mu:#AAA3BD;--ac:#8B2CF5;--ac2:#A855F7;--li:#C9A2FF;
+--disp:Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--cov:Anton,Impact,"Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:19px}
+p{margin:0}a{color:inherit}img{max-width:100%;height:auto;display:block}
+.in{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.sec{padding-block:clamp(44px,6vw,84px)}
+.sub{color:var(--mu);max-width:58ch;margin-top:10px;font-size:17px}
+:focus-visible{outline:3px solid var(--ac2);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;background:var(--ac);color:#fff;border:1px solid var(--ac);border-radius:999px;padding:12px 26px;font:700 15px var(--body);text-decoration:none;cursor:pointer;text-align:center;box-shadow:0 0 30px #8B2CF566;transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{background:#9A45F7;box-shadow:0 0 44px #A855F799;transform:translateY(-1px)}
+.btn.alt{background:var(--s2);border-color:var(--line2);box-shadow:none}.btn.alt:hover{border-color:var(--ac2)}
+.ttl{display:flex;align-items:center;gap:14px}.ttl::before{content:"";width:5px;height:30px;border-radius:3px;background:var(--ac)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="kg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B57BFF"/><stop offset="1" stop-color="#6D1FE0"/></linearGradient>
+  <linearGradient id="kg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7A26EA"/><stop offset="1" stop-color="#D9B8FF"/></linearGradient>
+  <linearGradient id="kg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9446F5"/><stop offset="1" stop-color="#5A16C2"/></linearGradient>
+ </defs>
+ <symbol id="klogo" viewBox="0 0 60 60">
+  <path d="M8 6 L22 2 L20 12 L23 14 L18 58 L4 58 L9 16 L6 14 Z" fill="url(#kg1)"/>
+  <path d="M12 44 L50 8 L58 8 L56 14 L20 52 Z" fill="url(#kg2)"/>
+  <path d="M26 36 L34 30 L50 50 L58 58 L42 58 L36 52 Z" fill="url(#kg3)"/>
+  <path d="M12 44 L50 8 L52 9 L16 46 Z" fill="#fff" opacity=".35"/>
+ </symbol>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:50;background:#07060Be6;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top .in{display:flex;align-items:center;gap:18px;min-height:72px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.brand svg{width:40px;height:40px}.brand b{font:800 20px var(--disp);letter-spacing:.01em}
+nav{display:flex;gap:6px;margin-left:auto}
+nav a{text-decoration:none;font:600 15px var(--body);color:#D8D3E4;padding:10px 14px;position:relative}
+nav a:hover,nav a.on{color:#fff}
+nav a.on::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:3px;border-radius:2px;background:var(--ac2)}
+.tools{display:flex;align-items:center;gap:6px;flex:none;border-left:1px solid var(--line2);padding-left:12px}
+.ib{position:relative;width:46px;height:46px;border-radius:12px;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center}
+.ib:hover{background:var(--s2)}
+.ib b{position:absolute;top:2px;right:0;min-width:20px;height:20px;border-radius:10px;background:var(--ac);font:700 12px/20px var(--body);padding:0 5px}
+.langsel{font:500 14px var(--body);color:var(--tx);background:var(--s1);border:1px solid var(--line2);border-radius:10px;padding:9px 8px;cursor:pointer}
+@media (max-width:920px){.top .in{flex-wrap:wrap;gap:8px;padding-top:8px}nav{order:3;width:100%;margin:0 0 4px;justify-content:space-between;overflow-x:auto}nav a{font-size:14px;padding:8px 6px;flex:none}nav a.on::after{left:6px;right:6px}.tools{margin-left:auto;border:0}}
+</style>
+<header class="top"><div class="in">
+ <a class="brand" href="#home" aria-label="KIMYONDABEAT"><svg aria-hidden="true"><use href="#klogo"/></svg><b>KIMYONDABEAT</b></a>
+ <nav id="nav"><a href="#instruments" data-k="nInst">Instruments</a><a href="#sounds" data-k="nSounds">Sounds</a><a href="#samples" data-k="nPacks">Sample Packs</a><a href="#about" data-k="nAbout">About</a></nav>
+ <div class="tools">
+  <select class="langsel" id="lang" aria-label="Language"><option value="en">EN</option><option value="ht">KR</option><option value="fr">FR</option></select>
+  <button class="ib" type="button" id="searchopen" aria-label="Search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button>
+  <button class="ib" type="button" id="cartopen" aria-label="Cart"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6.2"/></svg><b id="cartn">0</b></button>
+ </div>
+</div></header>
+
+<style>
+.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse 50% 70% at 75% 45%,#7C1FE84d,#07060B00 70%),radial-gradient(ellipse 30% 50% at 100% 10%,#A855F733,#07060B00 70%),linear-gradient(180deg,#0B0812,#07060B);border-bottom:1px solid var(--line)}
+.hero::before,.hero::after{content:"";position:absolute;top:0;bottom:0;width:6px;background:linear-gradient(180deg,#A855F7,#A855F700);filter:blur(2px);opacity:.7}
+.hero::before{right:1.2%}.hero::after{right:calc(1.2% + 22px);opacity:.35}
+.hg{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(34px,5vw,72px)}
+.pill{display:inline-flex;gap:8px;align-items:center;font:700 13px var(--body);color:var(--li);border:1px solid var(--ac2);border-radius:999px;padding:6px 14px;letter-spacing:.02em}
+.pill i{width:4px;height:4px;border-radius:50%;background:var(--li)}
+.hero h1{font:italic 900 clamp(64px,8.6vw,124px)/.9 var(--disp);letter-spacing:-.04em;margin-top:18px}
+.hero h1 span{display:block;font-size:.42em;line-height:1.08;padding-bottom:.08em;letter-spacing:-.02em;margin-top:.25em;background:linear-gradient(90deg,#C9A2FF,#8B2CF5);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.1em}
+.hero .sub{color:#DCD6EA;margin-top:18px}
+.hero h1+.hbtn{margin-top:34px}
+.hbtn{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:26px}
+.play{display:inline-flex;align-items:center;gap:12px;background:none;border:0;color:#fff;font:600 15px var(--body);cursor:pointer;min-height:48px;padding:0}
+.play i{width:42px;height:42px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center}
+.htrust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--mu);font-size:14px}.htrust b{color:#fff;font-weight:600}
+.mon{position:relative;border-radius:18px;padding:10px;background:linear-gradient(160deg,#2A2140,#0E0B16);border:1px solid #4A3870;box-shadow:0 40px 110px -30px #8B2CF5,0 0 0 1px #00000080 inset}
+.slides{position:relative;aspect-ratio:1200/782;border-radius:10px;overflow:hidden;background:#000}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}
+.slides img.on{opacity:1}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:0 4px}
+.cap span{font:600 14px var(--body);color:#DCD6EA}
+.dots{display:flex;gap:6px}.dots button{width:28px;height:28px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.dots button i{width:8px;height:8px;border-radius:4px;background:#4A3870;transition:width .3s,background .3s}
+.dots button.on i{width:22px;background:var(--ac2)}
+.stand{width:22%;height:18px;margin:0 auto;background:linear-gradient(#2A2140,#120E1C);clip-path:polygon(15% 0,85% 0,100% 100%,0 100%)}
+@media (max-width:860px){.hg{grid-template-columns:minmax(0,1fr)}.hero::before,.hero::after{display:none}}
+</style>
+<main id="top">
+<section class="hero" id="buy" data-view="home"><div class="in hg">
+ <div>
+  <span class="pill" data-k="pill">NEW <i></i> KOMPA DRUM ENGINE <i></i> v1.0</span>
+  <h1>KERV<span>Kompa Drum Engine.</span></h1>
+  <div class="hbtn">
+   <a class="btn" href="#kerv"><span data-k="shopK">Shop KERV now</span> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+   <button class="play" type="button" id="vidopen"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></i><span data-k="watch">Watch Preview</span></button>
+  </div>
+  <div class="htrust"><span><b>VST3 · AU</b> · Standalone</span><span><b>Windows</b> &amp; <b>Mac</b></span></div>
+ </div>
+ <div>
+  <div class="mon"><div class="slides" id="slides"></div><div class="cap"><span id="slcap">Home</span><div class="dots" id="dots"></div></div></div>
+  <div class="stand"></div>
+ </div>
+</div></section>
+
+<style>
+.feat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:24px}
+@media (max-width:1280px){.feat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.va{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:600 14px var(--body);border:1px solid var(--ac2);border-radius:999px;padding:8px 16px;min-height:40px}
+.va:hover{background:var(--s2)}
+.pc{background:var(--s1);border:1px solid var(--line2);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s,border-color .25s}
+.pc:hover{transform:translateY(-3px);border-color:var(--ac2);box-shadow:0 24px 60px -24px #8B2CF5}
+.cover{position:relative;aspect-ratio:16/10;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px}
+.cover .bg{position:absolute;inset:0;z-index:-1}
+.cover .lg{display:flex;align-items:center;gap:8px;font:800 15px var(--disp);letter-spacing:.02em;text-shadow:0 2px 10px #000}
+.cover .lg svg{width:26px;height:26px}
+.cover .nm{font:400 clamp(44px,5.2vw,68px)/.92 var(--cov);transform:skewX(-9deg);text-transform:uppercase;margin-top:6px;background:linear-gradient(180deg,#fff 30%,#C9C3DA);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 12px #000c)}
+.cover .nm small{display:block;font-size:.5em;margin-top:.12em}
+.pb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pb .ty{font:600 13px var(--body);color:var(--li)}
+.pb p{color:var(--mu);font-size:15px}
+.pf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px;flex-wrap:wrap}
+.pf b{font:800 24px var(--disp);white-space:nowrap}.pf b small{display:block;font:500 13px var(--body);color:var(--mu)}
+.pf .btn{min-height:44px;padding:10px 18px}
+a.pc{text-decoration:none;color:inherit}
+.go{display:inline-flex;align-items:center;gap:8px;font:700 14px var(--body);color:var(--li)}
+.pc.big{pointer-events:none}.pc.big .cover{aspect-ratio:4/3}.pc.big .nm{font-size:clamp(56px,7vw,92px)}
+.pg{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.pg .ty{font:600 14px var(--body);color:var(--li)}.pg h1{font-size:clamp(34px,4.4vw,56px);margin-top:8px}
+.pli{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:9px}
+.pli li{padding-left:22px;position:relative}.pli li::before{content:"";position:absolute;left:0;top:.6em;width:9px;height:9px;border-radius:2px;background:var(--ac2);transform:rotate(45deg)}
+.pbuy{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:26px}
+.pprice{font:800 40px var(--disp)}
+.demoh{font-size:clamp(22px,2.6vw,30px);margin:46px 0 16px}
+.demo{background:#2B2A33;border-radius:18px;padding:clamp(18px,3vw,34px) clamp(14px,3vw,40px);display:grid;gap:clamp(26px,3.5vw,42px)}
+.wv{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:clamp(14px,3vw,40px);row-gap:12px;cursor:pointer}
+.wp{background:none;border:0;padding:6px;color:#fff;cursor:pointer;width:46px;height:46px}
+.wp svg{width:100%;height:100%;fill:currentColor}.wp .i-pause{display:none}.wv.on .i-pause{display:inline}.wv.on .i-play{display:none}
+.wf{height:64px;display:flex;align-items:center;justify-content:space-between}
+.wf i{flex:0 0 2.5px;background:#9C949C;border-radius:1px;transition:background .15s}@media (max-width:600px){.wf i{flex-basis:1.5px}}
+.wf i.p{background:var(--ac2)}
+.wv p{grid-column:2;margin:0;text-align:center;font:500 clamp(16px,1.8vw,21px) var(--body);letter-spacing:.06em;color:#D8D4DC}
+.wv.on p{color:#fff}
+@media (max-width:860px){.pg{grid-template-columns:minmax(0,1fr)}}
+.soon{font:700 13px var(--body);color:var(--li);border:1px dashed var(--line2);border-radius:999px;padding:8px 14px}
+@media (max-width:1100px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.feat{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="featured" data-view="home"><div class="in">
+ <div class="fh"><h2 class="ttl" data-k="featP">Featured Products</h2><a class="va" href="#instruments"><span data-k="viewAll">View All</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+ <div class="feat" id="featGrid"></div>
+</div></section>
+
+<style>
+.row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:clamp(24px,4vw,60px);align-items:center;padding-block:clamp(22px,3vw,40px)}
+.row:nth-child(even) .rp{order:2}
+.frame{border-radius:14px;border:1px solid var(--line2);overflow:hidden;background:#000;box-shadow:0 30px 80px -34px #8B2CF5}
+.rt h3{font-size:clamp(24px,2.4vw,32px)}.rt p{color:var(--mu);margin-top:10px;font-size:17px}
+.rt ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.rt li{padding-left:22px;position:relative}.rt li::before{content:"";position:absolute;left:0;top:.6em;width:9px;height:9px;border-radius:2px;background:var(--ac2);transform:rotate(45deg)}
+.swatch{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.swatch button{font:500 14px var(--body);color:var(--tx);background:var(--s1);border:1px solid var(--line2);border-radius:999px;padding:9px 14px 9px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.swatch button i{width:16px;height:16px;border-radius:50%}.swatch button[aria-pressed=true]{border-color:var(--li);background:var(--s2)}
+.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+@media (max-width:980px){.shop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row:nth-child(even) .rp{order:0}}
+@media (max-width:600px){.shop{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="product" data-view="product"><div class="in" id="productIn"></div></section>
+
+
+<section class="sec" id="instruments" data-view="instruments"><div class="in">
+ <h2 class="ttl" data-k="nInst">Instruments</h2>
+ <p class="sub" data-k="instS">Plugins made in Haiti, for Kompa and Haitian music.</p>
+ <div class="shop" id="shopInst"></div>
+</div></section>
+
+<style>
+.band{background:linear-gradient(180deg,#07060B,#100B1A 25%,#100B1A 75%,#07060B)}
+.how{margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:s}
+.how li{list-style:none;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--mu);display:grid;gap:4px}
+.how li::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--ac);display:grid;place-items:center;font:800 15px var(--disp);color:#fff;margin-bottom:6px}
+.how li b{color:#fff}
+@media (max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec band" id="sounds" data-view="sounds"><div class="in">
+ <h2 class="ttl" data-k="nSounds">Sounds</h2>
+ <p class="sub" data-k="soundsS">Expansions for KERV. Import one and its sounds and kit appear inside the plugin.</p>
+ <div class="shop" id="shopSound"></div>
+</div></section>
+
+<section class="sec" id="samples" data-view="samples"><div class="in">
+ <h2 class="ttl" data-k="nPacks">Sample Packs</h2>
+ <p class="sub" data-k="packsS">WAV packs for any DAW: FL Studio, Ableton, Logic and more.</p>
+ <div class="shop" id="shopPack"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
+.req{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);margin:22px 0 0;border-top:1px solid var(--line)}
+.req dt,.req dd{margin:0;padding:14px 0;border-bottom:1px solid var(--line)}.req dt{font-weight:600}.req dd{color:var(--mu)}
+.faq{margin-top:22px;display:grid;gap:10px}
+.faq details{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:0 18px}
+.faq summary{cursor:pointer;font-weight:600;padding:15px 0}.faq details p{color:var(--mu);padding-bottom:15px}
+.about{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,.8fr);gap:clamp(20px,3vw,40px);align-items:center;background:linear-gradient(115deg,#1D1430,#110E19 60%);border:1px solid var(--line2);border-radius:20px;padding:clamp(22px,4vw,44px)}
+.cbtn{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--body);color:var(--mu);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:9px 18px}.cbtn:hover{color:#fff;border-color:var(--ac2)}
+.cta2{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border:1px solid var(--line2);border-radius:20px;padding:clamp(20px,3vw,32px);background:var(--s1)}
+.cta2 h2{margin:0 0 6px;font-size:clamp(22px,2.8vw,30px)}.cta2 .sub{margin:0}
+.ct2{max-width:760px}.ch{font-size:clamp(36px,5.5vw,64px);margin:0 0 18px;line-height:1.02}
+.cl .kick{font:700 13px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--li)}
+.cl h1{font-size:clamp(44px,6.5vw,84px);margin:10px 0 14px;line-height:.95}
+.cinfo{list-style:none;padding:0;margin:22px 0;display:grid;gap:10px}.cinfo li{display:flex;align-items:center;gap:10px;color:var(--tx)}
+.cinfo li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac2);box-shadow:0 0 10px var(--ac2)}
+.cf2{display:grid;gap:8px}
+.cf2 label,.cf2 legend{font:600 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-top:10px;padding:0}
+.cf2 fieldset{border:0;margin:0;padding:0}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.two2>div{display:grid;gap:8px}
+.cf2 input:not([type=radio]),.cf2 textarea{width:100%;box-sizing:border-box;font:17px var(--body);color:#fff;background:transparent;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding:10px 2px}
+.cf2 textarea{resize:vertical;min-height:130px;border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
+.cf2 input:focus,.cf2 textarea:focus{outline:none;border-color:var(--ac2)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.chips label{margin:0;text-transform:none;letter-spacing:0;font:600 15px var(--body);color:#fff;cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:inline-block;padding:10px 18px;border:1px solid var(--line2);border-radius:999px;transition:background .2s,border-color .2s}
+.chips input:checked+span{background:var(--ac);border-color:var(--ac);box-shadow:0 0 20px #8B2CF566}
+.chips input:focus-visible+span{outline:2px solid var(--li);outline-offset:2px}
+.cf2 .btn{margin-top:16px;justify-self:start;padding-inline:34px}.cf2 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+@media (max-width:860px){.ct2{grid-template-columns:minmax(0,1fr)}.two2{grid-template-columns:1fr}.cf2{border-left:0;padding-left:0}.cf2 .btn{width:100%}}
+.dc{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 18px;max-width:760px;margin-inline:auto}
+.dc .dlogo{width:22px;height:22px;color:#fff;background:#5865F2;border-radius:8px;padding:7px;box-sizing:content-box;flex:none}
+.dc>div:nth-child(2){flex:1;min-width:200px}
+.dc h2{margin:0;font-size:17px}.dc .sub{margin:2px 0 0;font-size:13px}
+.dcl{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}.dcl li{font:600 12px var(--body);padding:4px 10px;border-radius:999px;color:var(--mu);border:1px solid var(--line2)}
+.dc .btn{min-height:38px;padding:8px 16px;font-size:13px;background:transparent;border-color:#5865F2;box-shadow:none}.dc .soon{white-space:nowrap}
+.legal{max-width:760px}.legal h1{font-size:clamp(36px,5vw,56px);margin:0 0 6px}.legal h2{font-size:22px;margin:30px 0 8px}.legal p,.legal li{color:var(--mu);line-height:1.65}.legal a{color:var(--li)}.legal ul{padding-left:20px;display:grid;gap:8px}
+.flegal{font-size:14px;color:var(--mu);margin-bottom:6px}.flegal a{color:var(--mu);text-decoration:none}.flegal a:hover{color:#fff}
+.tagl{margin:14px 0 0;font:800 clamp(18px,2vw,22px) var(--disp);color:var(--li)}
+body:not([data-v="home"]) footer .brand,body:not([data-v="home"]) footer .fsoc{display:none}
+.about>svg{width:clamp(70px,9vw,110px);height:clamp(70px,9vw,110px)}
+.soc{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.soc a,.soc span{font:500 14px var(--body);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:10px 18px}.soc span{color:var(--mu);border-color:var(--line)}
+[data-view]{display:none}[data-view].show{display:block}
+.req{max-width:860px}
+.fsoc{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fsoc a,.fsoc span{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--body);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:9px 16px;min-height:42px;color:#fff}
+.fsoc a:hover{border-color:var(--ac2);background:var(--s2)}.fsoc span{color:var(--mu);border-color:var(--line)}
+.fsoc svg{width:18px;height:18px}
+footer{border-top:1px solid var(--line);padding-block:26px calc(26px + env(safe-area-inset-bottom,0px));color:var(--mu);font-size:14px}
+footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer .brand svg{width:26px;height:26px}footer .brand b{font-size:15px}
+@media (max-width:860px){.two,.about{grid-template-columns:minmax(0,1fr)}.req{grid-template-columns:minmax(0,1fr)}.req dt{border-bottom:0;padding-bottom:0}}
+</style>
+<section class="sec" id="about" data-view="about"><div class="in"><div class="about">
+ <svg aria-hidden="true"><use href="#klogo"/></svg>
+ <div><h2 data-k="nAbout">About</h2><p class="sub" data-k="about">I'm KIMYONDABEAT, a music producer and beatmaker.</p><p class="tagl" data-k="aboutTag">Made with passion. Built around sound.</p></div>
+ <div><h3 data-k="follow">Follow</h3><div class="soc" id="soc"></div></div>
+</div>
+</div></section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#000b;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--s1);border-left:1px solid var(--line2);z-index:90;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.drawer.on{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center}.dh h2{font-size:26px}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--s2);color:#fff;font-size:22px;cursor:pointer}
+.items{flex:1;overflow:auto;margin-top:16px;display:grid;gap:10px;align-content:start}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.it span{color:var(--mu);font-size:14px;white-space:nowrap}
+.it button{background:none;border:0;color:var(--mu);cursor:pointer;font-size:14px;text-decoration:underline;min-height:44px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;margin-top:10px}
+.tot b{font:800 30px var(--disp)}.tot span,.note{color:var(--mu);font-size:14px}
+.dpay{display:grid;gap:10px;margin-top:8px}
+.pay{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:12px;background:#fff;border:2px solid #fff;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.pay.pp{background:#FFC439;border-color:#FFC439}
+.pay:hover{transform:translateY(-1px);box-shadow:0 10px 30px -12px #A855F7}
+.empty{color:var(--mu);text-align:center;padding:40px 0}
+.modal{position:fixed;inset:0;z-index:95;display:none;place-items:center;padding:16px;background:#000d}
+.modal.on{display:grid}
+.modal .box{width:min(1100px,100%);background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:12px}
+.modal video{width:100%;display:block;border-radius:10px;background:#000;aspect-ratio:16/9}
+.srch{width:min(640px,100%);background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:16px;align-self:start;margin-top:10vh}
+.srch input{width:100%;font:16px var(--body);color:#fff;background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+.res{display:grid;gap:6px;margin-top:10px}.res a{display:flex;justify-content:space-between;gap:12px;text-decoration:none;padding:12px 14px;border-radius:10px;background:var(--s2)}.res a span{color:var(--mu)}
+</style>
+<div class="ov" id="ov"></div>
+<aside class="drawer" id="drawer" aria-label="Cart" aria-hidden="true">
+ <div class="dh"><h2 data-k="cartH">Your cart</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+ <div class="items" id="items"></div><div id="cartfoot"></div>
+</aside>
+<div class="modal" id="vid" role="dialog" aria-label="KERV preview"><div class="box"><div class="dh" style="margin-bottom:10px"><h3>KERV · Preview</h3><button class="x" type="button" data-close aria-label="Close">×</button></div><video id="video" src="kerv-preview.mp4?v=3" poster="kerv-preview.jpg?v=3" controls playsinline preload="none"></video></div></div>
+<div class="modal" id="search" role="dialog" aria-label="Search"><div class="srch"><div class="dh" style="margin-bottom:10px"><h3 data-k="srchH">Search the store</h3><button class="x" type="button" data-close aria-label="Close">×</button></div><input id="q" type="search" autocomplete="off" placeholder="KERV, NEW ERA, DJAZZ…"><div class="res" id="res"></div></div></div>
+<section class="sec" id="contactcta" data-view="home" style="padding-block:10px 0"><div class="in" style="text-align:center">
+ <a class="cbtn" href="#contact"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span data-k="ccB">Contact</span></a>
+</div></section>
+<section class="sec" id="contact" data-view="contact"><div class="in">
+ <a class="va" href="#home" style="margin-bottom:22px">← <span data-k="back">Back</span></a>
+ <div class="ct2">
+  <h1 class="ch" data-k="ctH">How may I assist you?</h1>
+  <form class="cf2" id="cform" method="get" action="https://kerv-pay.kimyondabeat.workers.dev/contact" novalidate>
+   <div class="two2"><div><label for="cn" data-k="ctName">Name</label><input id="cn" name="name" required maxlength="80" autocomplete="name" data-ph="ctNameP" placeholder="Your name"></div>
+   <div><label for="ce" data-k="ctEmail">Email</label><input id="ce" name="email" type="email" required maxlength="200" autocomplete="email" placeholder="you@example.com"></div></div>
+   <fieldset><legend data-k="ctSubj">Subject</legend><div class="chips">
+    <label><input type="radio" name="subject" value="Services" required checked><span data-k="ctS1">Services</span></label>
+    <label><input type="radio" name="subject" value="Orders and payments"><span data-k="ctS2">Orders and payments</span></label>
+    <label><input type="radio" name="subject" value="Support"><span data-k="ctS3">Support</span></label>
+    <label><input type="radio" name="subject" value="Other"><span data-k="ctS4">Other</span></label>
+   </div></fieldset>
+   <label for="cm" data-k="ctMsg">Message</label><textarea id="cm" name="message" required maxlength="4000" rows="6" data-ph="ctMsgP" placeholder="Tell me what you need"></textarea>
+   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <button class="btn" type="submit"><span data-k="ctSend">Send</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+  </form>
+ </div>
+</div></section>
+<section class="sec" id="discord" data-view="home" style="padding-top:14px"><div class="in"><div class="dc">
+ <svg class="dlogo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2a12.7 12.7 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.4 8 10.4s2.2 1.1 2.2 2.5-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.4-2.2 2.4z"/></svg>
+ <div><h2 data-k="dcH">Join the community</h2><p class="sub" data-k="dcP">A place for beatmakers on Discord.</p><ul class="dcl"><li data-k="dc1">Collaborate</li><li data-k="dc2">Chat</li><li data-k="dc3">Share ideas</li><li data-k="dc4">Meet other beatmakers</li><li data-k="dc5">Get free stuff</li></ul></div>
+ <div id="dcbtn"></div>
+</div></div></section>
+<section class="sec" id="privacy" data-view="privacy"><div class="in"><div class="legal">
+ <h1>Privacy Policy</h1><p class="sub">Last updated: December 4, 2026</p>
+ <h2>Who we are</h2><p>This site is the store of KIMYONDABEAT (@kimyondabeat), a music producer who sells plugins, sound expansions, drum kits and sample packs. You can reach us through the <a href="#contact">contact page</a>.</p>
+ <h2>What we collect</h2><ul>
+  <li><b>When you buy:</b> your email address and the products you ordered, so we can send your download link. Card payments are handled by Stripe and PayPal payments by PayPal; we never see or store your card details. For MonCash, we receive the receipt you upload and your email.</li>
+  <li><b>When you write to us:</b> the name, email, subject and message you send through the contact form.</li>
+  <li><b>When you browse:</b> our hosting provider may keep standard technical logs (such as IP address, browser and pages visited) for security and to keep the site running.</li></ul>
+ <h2>How we use it</h2><p>We use this information only to deliver your purchases, answer your messages, prevent fraud and keep the site working. We do not sell your personal information.</p>
+ <h2>Services we rely on</h2><p>Payments: Stripe, PayPal, MonCash. Email delivery: Resend. Hosting and file delivery: Cloudflare. Each of these services processes data under its own privacy policy.</p>
+ <h2>Cookies and advertising</h2><p>The store uses only the cookies needed for checkout. If we show ads, third-party vendors, including Google, may use cookies to serve ads based on your previous visits to this and other websites. Google's use of advertising cookies lets it and its partners serve ads based on your visits. You can opt out of personalized advertising in <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Ads Settings</a>, or visit <a href="https://www.aboutads.info" target="_blank" rel="noopener">www.aboutads.info</a>.</p>
+ <h2>How long we keep it</h2><p>We keep order and message emails as long as needed to support your purchase and for our records. Download links expire on their own.</p>
+ <h2>Your choices</h2><p>You can ask us to see, correct or delete the personal information we have about you by writing through the <a href="#contact">contact page</a>.</p>
+ <h2>Children</h2><p>This site is not directed at children under 13, and we do not knowingly collect their information.</p>
+ <h2>Changes</h2><p>We may update this policy. The date at the top shows the latest version.</p>
+</div></div></section>
+<footer><div class="in"><a class="brand" href="#home"><svg aria-hidden="true"><use href="#klogo"/></svg><b>KIMYONDABEAT</b></a><div class="fsoc" id="fsoc"></div><div class="flegal"><a href="#privacy" data-k="privL">Privacy Policy</a> · <a href="#contact" data-k="ccB">Contact</a></div><div data-k="rights">© 2026 KIMYONDABEAT. All rights reserved.</div></div></footer>
+
+<script>
+{
+const TX=(en,ht,fr)=>({en,ht,fr});
+/* ===== EDIT THESE ===== */
+const CONFIG={
+ pay:"https://kerv-pay.kimyondabeat.workers.dev",   /* checkout server: /paypal, /card, /pay with ?items=... */
+ whatsapp:"",                                        /* number with country code, no + (empty = hidden) */
+ social:[{n:"Instagram",url:"https://www.instagram.com/kimyondabeat"},{n:"YouTube",url:"https://www.youtube.com/@kimyondabeat"},{n:"TikTok",url:"https://www.tiktok.com/@kimyondabeat"},{n:"X",url:"https://x.com/kimyondabeat"}],
+ discord:""                                          /* Discord invite link (empty = "Coming soon") */
+};
+/* Products. Prices must match the checkout server. buy:false = shown with "Coming soon", no cart button. */
+const PRODUCTS={
+ kerv:{name:"KERV",full:"KERV – Kompa Drum Engine",type:"inst",usd:45.99,htg:6000,buy:true,cover:"kerv",art:1,t1:"KERV",t2:"Drum Engine",
+  ty:TX("Instrument · VST3 / AU","Enstriman · VST3 / AU","Instrument · VST3 / AU"),
+  d:TX("A Kompa drum plugin built on real Kompa sounds, with its own mixer, layers and expansions.","Yon plugin tanbou Kompa ki fèt ak vrè son Kompa, ak pwòp miksè li, layer ak expansions.","Un plugin de batterie Kompa construit sur de vrais sons Kompa, avec console, layers et expansions."),feat:1,
+  li:[TX("Real Kompa drum sounds","Vrè son tanbou Kompa","De vrais sons de batterie Kompa"),TX("Ready-made kits and Randomize","Kit pare ak Randomize","Kits prêts et Randomize"),TX("Quick Mix, Layer and sound controls","Quick Mix, Layer ak kontwòl son","Quick Mix, Layer et contrôles du son"),TX("Expansions: add new sounds any time","Expansions: ajoute nouvo son nenpòt lè","Expansions : ajoutez des sons à tout moment"),TX("VST3, AU and standalone · Windows and Mac","VST3, AU ak aplikasyon apa · Windows ak Mac","VST3, AU et autonome · Windows et Mac")]},
+ newera:{name:"NEW ERA",full:"NEW ERA – KERV Expansion",type:"sound",usd:9.99,htg:1300,buy:true,cover:"newera",art:1,t1:"New Era",t2:"KERV Expansion",
+  ty:TX("Expansion for KERV · .kervx","Expansion pou KERV · .kervx","Expansion pour KERV · .kervx"),
+  d:TX("New sounds and a ready kit for KERV, by @kimyondabeat.","Nouvo son ak yon kit pare pou KERV, pa @kimyondabeat.","De nouveaux sons et un kit prêt pour KERV, par @kimyondabeat."),feat:1,
+  li:[TX("New drum and percussion sounds for KERV","Nouvo son tanbou ak pèkisyon pou KERV","Nouveaux sons de batterie et percussions pour KERV"),TX("A ready kit that loads by itself","Yon kit pare ki chaje poukont li","Un kit prêt qui se charge tout seul"),TX("Needs KERV · .kervx file","Fòk ou gen KERV · fichye .kervx","Nécessite KERV · fichier .kervx"),TX("In KERV: Editor → Expansions → IMPORT","Nan KERV: Editor → Expansions → IMPORT","Dans KERV : Editor → Expansions → IMPORT")]},
+ djazz:{name:"DJAZZ",full:"DJAZZ – Kompa Drum Loop Kit",type:"pack",usd:33.99,htg:4400,buy:true,cover:"djazz",art:1,t1:"Djazz",t2:"Drum Loop Kit",
+  ty:TX("Sample pack · WAV loops + stems","Sample pack · loop WAV + stems","Sample pack · boucles WAV + stems"),
+  d:TX("15 Kompa drum loops with the stems of every loop, for any DAW.","15 loop tanbou Kompa ak stems chak loop, pou nenpòt DAW.","15 boucles de batterie Kompa avec les stems de chaque boucle, pour tout DAW."),feat:1,
+  li:[TX("15 Kompa drum loops, 77 to 89 BPM","15 loop tanbou Kompa, 77 rive 89 BPM","15 boucles de batterie Kompa, 77 à 89 BPM"),TX("Separate stems for every loop: kick, snare, congas, cymbals, fills and more","Stems apa pou chak loop: kick, snare, konga, senbal, fills ak lòt","Stems séparés pour chaque boucle : kick, snare, congas, cymbales, fills et plus"),TX("WAV 48 kHz · works in FL Studio, Ableton, Logic and any DAW","WAV 48 kHz · mache nan FL Studio, Ableton, Logic ak nenpòt DAW","WAV 48 kHz · FL Studio, Ableton, Logic et tout DAW"),TX("Royalty-free for your own music","Ou ka itilize yo nan mizik ou san peye dwa","Libres de droits pour votre musique")],
+  demo:[["Cookie",77,1,[83,42,6,6,6,6,8,6,6,30,35,19,13,83,41,6,6,6,6,17,7,6,17,27,10,7,84,40,6,15,6,6,6,6,6,20,11,6,8,86,38,6,24,15,9,70,77,48,28,18,7,11,85,37,6,39,14,6,29,23,14,41,49,33,26,87,39,12,9,7,7,13,6,6,21,29,14,16,30,17,12,44,19,13,22,8,7,37,30,14,25,51,22,14,27,18,12,69,71,44,21,14,8,29,100,33,92,45,90,48,87,57,72,71,61,79,34,98,43,15,10,6,6,6,6,6,34,26,7,22,85,31,6,15,6,6,29,15,6,39,26,6,30,86,31,6,23,14,8,76]],["Zombie",80,5,[91,90,65,30,6,6,6,6,6,26,6,6,6,6,6,6,6,6,27,45,69,100,88,53,26,91,90,65,30,6,6,11,6,6,37,19,8,33,27,13,6,6,6,20,18,12,20,47,26,9,91,90,65,30,6,6,6,6,6,26,6,6,6,6,6,6,6,6,28,39,36,35,22,14,6,91,90,65,30,6,6,11,6,6,37,19,8,6,6,6,24,25,15,37,46,21,19,47,26,9,91,90,66,30,6,6,6,6,6,26,6,6,6,6,6,6,6,6,27,45,69,100,88,53,26,91,90,65,30,6,6,11,6,6,37,19,8,34,27,13,6,6,6,20,18,12,20,47,26,9]],["Kadans",82,7,[98,44,6,6,6,6,6,6,18,51,8,6,86,56,6,6,6,6,44,10,6,16,6,6,78,73,6,6,6,6,25,24,6,41,19,6,56,86,13,6,6,6,39,31,10,17,17,6,37,97,26,6,6,6,14,12,6,18,45,6,6,95,40,6,6,6,6,44,7,6,13,6,6,91,56,6,6,6,6,12,6,6,44,12,6,74,72,6,6,6,6,47,20,24,22,9,6,61,87,10,6,6,6,6,6,10,43,32,6,32,94,25,6,6,6,28,41,6,9,23,6,7,100,37,6,6,6,6,41,6,6,45,6,6,87,55,6,6,6,6,49,15,8,24,6,6,82,69,6,6]],["Goumin",85,11,[92,72,59,38,20,10,6,6,24,27,6,40,100,54,52,27,13,45,52,39,19,14,6,50,95,57,44,23,11,6,6,6,23,10,6,49,96,61,38,19,9,18,6,6,6,6,6,79,84,60,40,20,10,14,8,22,29,6,33,98,57,56,28,13,41,53,39,21,14,6,53,95,55,48,23,11,6,6,6,31,12,6,49,95,60,46,20,11,40,14,6,23,10,7,83,96,71,49,29,22,16,13,21,20,7,31,92,65,62,95,47,55,62,26,8,6,6,45,95,55,50,23,11,6,6,6,22,12,6,49,95,60,41,19,9,18,6,6,6,6,6,71,88,63,41,22,11,14,8,6]],["Las",89,15,[33,9,14,22,7,20,17,6,27,11,6,20,6,6,6,6,18,37,13,58,75,25,76,62,21,6,6,6,22,14,9,6,6,56,83,30,6,6,6,23,10,6,25,10,15,97,40,17,20,7,11,8,6,34,15,6,91,48,11,6,6,9,6,6,6,6,6,81,57,18,6,6,6,13,6,20,26,7,70,78,24,6,6,6,86,57,20,24,25,30,100,37,20,19,6,22,15,6,28,9,6,88,46,10,6,6,10,6,6,6,6,6,82,58,14,6,6,6,23,14,13,6,6,67,77,25,6,6,6,26,9,6,25,9,42,91,35,20,18,6,12,6,6,35,13,6,92,46,7,6]]]},
+ obsession:{name:"OBSESSION",full:"OBSESSION – Afropiano Drum Kit",type:"pack",usd:11.99,htg:1560,buy:true,cover:"obsession",art:1,listenT:TX("Listen to the kit","Tande kit la","Écoutez le kit"),t1:"Obsession",t2:"Afropiano Drum Kit",
+  ty:TX("Drum kit · WAV one-shots + loops","Drum kit · son WAV + loop","Drum kit · one-shots WAV + boucles"),
+  d:TX("An Afropiano / Amapiano drum kit by @kimyondabeat: log drums, punchy kicks, crisp snares and shakers, ready for any DAW.","Yon drum kit Afropiano / Amapiano pa @kimyondabeat: log drum, kick ki frape, snare klè ak shaker, pare pou nenpòt DAW.","Un drum kit Afropiano / Amapiano par @kimyondabeat : log drums, kicks percutants, snares nets et shakers, prêt pour tout DAW."),feat:1,
+  li:[TX("93 WAV sounds","93 son WAV","93 sons WAV"),
+   TX("10 kicks, 12 snares, 10 claps, 10 rims","10 kick, 12 snare, 10 clap, 10 rim","10 kicks, 12 snares, 10 claps, 10 rims"),
+   TX("8 congas, 2 bongos, 6 shakers, 12 percs","8 konga, 2 bongo, 6 shaker, 12 perc","8 congas, 2 bongos, 6 shakers, 12 percs"),
+   TX("5 log drums, 5 basses, 3 crashes, 2 rides","5 log drum, 5 bas, 3 crash, 2 ride","5 log drums, 5 basses, 3 crashs, 2 rides"),
+   TX("Bonus: 3 perc loops + 5 shaker loops","Bonis: 3 loop perc + 5 loop shaker","Bonus : 3 boucles perc + 5 boucles shaker"),
+   TX("Royalty-free for your own music","Ou ka itilize yo nan mizik ou san peye dwa","Libres de droits pour votre musique")],
+  demo:[["Drum sounds","Kicks, snares, claps, rims, congas\u2026",1,[100,80,6,6,6,6,6,6,6,64,24,6,6,6,6,6,6,6,38,46,19,14,13,12,11,10,9,42,8,7,7,6,6,6,6,6,27,21,6,6,6,6,6,6,6,8,46,8,6,6,6,6,6,6,6,29,11,6,6,6,6,6,6,6,45,6,6,6,6,6,6,6,6,42,45,6,6,6,6,6,6,6,31,46,19,12,9,7,6,6,6,24,29,6,6,6,6,6,6,6,10,27,6,6,6,6,6,6,6,6,31,6,6,6,6,6,6,6,6,25,15,6,6,6,6,6,6,6,41,6,6,6,6,6,6,6,6,13,27,28,25,19,16,11,7,6,6,6,6,6]],["Log drums & bass","one-shots",2,[20,17,14,11,9,8,6,6,6,6,6,6,6,6,52,27,12,6,6,6,6,6,6,6,6,6,6,6,38,15,6,6,6,6,6,6,6,6,6,6,6,6,29,44,20,9,6,6,6,6,6,6,6,6,6,6,20,22,11,6,6,6,6,6,6,6,6,6,6,6,27,71,65,58,48,38,32,27,23,20,18,16,14,13,12,69,71,71,71,71,70,70,70,70,71,71,70,70,70,100,97,98,98,97,88,44,45,45,44,44,44,44,44,80,83,79,78,77,77,75,74,72,71,70,69,68,67,71,78,77,77,76,75,74,74,73,72,68,61,56,51,46,40,34,29,23,18,13,8,6]],["Perc loop","bonus",3,[9,6,6,6,14,29,41,79,32,17,6,17,28,61,21,6,6,6,24,25,8,6,45,99,38,18,15,35,37,18,6,58,65,38,46,25,13,6,6,6,6,25,23,81,46,21,10,6,27,20,100,44,24,46,25,51,20,6,6,78,33,15,52,28,40,28,11,6,67,29,40,32,18,10,6,6,6,19,27,68,61,26,15,6,24,24,63,15,6,6,6,27,23,6,6,82,76,29,16,13,43,31,14,6,62,65,34,45,20,11,6,6,6,12,28,26,84,35,19,7,15,29,61,86,33,39,35,39,42,14,6,50,64,25,29,49,23,41,19,7,30,36,13,21,11,6,6,6,6,6]],["Shaker loop","bonus",4,[7,6,6,6,46,15,6,42,12,6,6,6,6,6,100,20,6,39,42,6,11,6,6,6,49,16,6,42,12,6,6,6,6,6,77,19,6,48,44,6,11,6,6,6,47,16,6,55,12,6,6,6,6,6,76,19,6,43,39,6,11,6,6,6,52,16,6,59,13,6,6,6,6,6,92,19,6,29,41,6,11,6,6,6,47,16,6,42,12,6,6,6,6,6,94,20,6,41,44,6,11,6,6,6,48,15,6,40,11,6,6,6,6,6,72,19,6,47,43,6,11,6,6,6,51,17,6,59,12,6,6,6,6,6,86,20,6,38,34,6,8,6,6,6,20,6,6,10,6,6]]]},
+ industry:{name:"INDUSTRY",full:"INDUSTRY – Drum Kit",type:"pack",usd:13,htg:1700,buy:true,cover:"industry",art:1,listenT:TX("Listen to the kit","Tande kit la","Écoutez le kit"),t1:"Industry",t2:"Drum Kit",
+  ty:TX("Drum kit · rap, trap, drill · WAV","Drum kit · rap, trap, drill · WAV","Drum kit · rap, trap, drill · WAV"),
+  d:TX("The sounds @kimyondabeat uses to make beats for rap artists: hard kicks, heavy 808s, sharp snares, hats and FX for rap, trap and drill.","Son @kimyondabeat itilize pou fè beat pou atis rap: kick ki frape, 808 lou, snare sèk, hat ak FX pou rap, trap ak drill.","Les sons qu'utilise @kimyondabeat pour produire des beats pour des rappeurs : kicks lourds, 808 puissants, snares secs, hats et FX pour le rap, la trap et la drill."),feat:1,
+  li:[TX("90 WAV sounds","90 son WAV","90 sons WAV"),
+   TX("11 kicks, 12 808s","11 kick, 12 808","11 kicks, 12 808"),
+   TX("17 snares, 1 clap, 3 rims","17 snare, 1 clap, 3 rim","17 snares, 1 clap, 3 rims"),
+   TX("13 hats, 4 open hats, 9 percs, 1 snap","13 hat, 4 open hat, 9 perc, 1 snap","13 hats, 4 open hats, 9 percs, 1 snap"),
+   TX("16 FX: risers, guns, fill, crash, stomp + 3 vox","16 FX: riser, gun, fill, crash, stomp + 3 vox","16 FX : risers, guns, fill, crash, stomp + 3 vox"),
+   TX("Royalty-free for your own music","Ou ka itilize yo nan mizik ou san peye dwa","Libres de droits pour votre musique")]}
+};
+/* ====================== */
+const UI={
+ nInst:TX("Instruments","Enstriman","Instruments"),nSounds:TX("Sounds","Son","Sons"),nPacks:TX("Sample Packs","Sample Packs","Sample Packs"),nAbout:TX("About","Sou mwen","À propos"),
+ pill:TX("NEW · KOMPA DRUM ENGINE · v1.0","NOUVO · KOMPA DRUM ENGINE · v1.0","NOUVEAU · KOMPA DRUM ENGINE · v1.0"),
+ heroS:TX("127 real Kompa sounds, 16 pads, 5 ready kits, a mixer and expansions. Made in Haiti for producers who want the real groove.","127 vrè son Kompa, 16 pad, 5 kit pare, yon miksè ak expansions. Fèt Ayiti pou pwodiktè ki vle vrè gwoove la.","127 vrais sons Kompa, 16 pads, 5 kits prêts, une console et des expansions. Fait en Haïti pour les producteurs qui veulent le vrai groove."),
+ buyK:TX("Buy KERV","Achte KERV","Acheter KERV"),shopK:TX("Shop KERV now","Achte KERV kounya","Acheter KERV"),view:TX("View","Gade","Voir"),back:TX("Back","Retounen","Retour"),pay:TX("Pay with","Peye ak","Payer avec"),watch:TX("Watch Preview","Gade videyo a","Voir l'aperçu"),card:TX("Card","Kat","Carte"),
+ featP:TX("Featured Products","Pwodwi vedèt","Produits phares"),viewAll:TX("View All","Wè tout","Tout voir"),
+ instS:TX("Plugins made in Haiti, for Kompa and Haitian music.","Plugin ki fèt Ayiti, pou Kompa ak mizik ayisyen.","Des plugins faits en Haïti, pour le Kompa et la musique haïtienne."),
+ inside:TX("Inside KERV","Anndan KERV","À l'intérieur de KERV"),
+ soundsS:TX("Expansions for KERV. Import one and its sounds and kit appear inside the plugin.","Expansions pou KERV. Enpòte youn epi son ak kit li parèt nan plugin nan.","Des expansions pour KERV. Importez-en une et ses sons et son kit apparaissent dans le plugin."),
+ packsS:TX("WAV packs for any DAW: FL Studio, Ableton, Logic and more.","Pack WAV pou nenpòt DAW: FL Studio, Ableton, Logic ak lòt.","Packs WAV pour tout DAW : FL Studio, Ableton, Logic et plus."),
+ reqH:TX("Formats and requirements","Fòma ak sa w bezwen","Formats et configuration"),faqH:TX("Questions","Kesyon","Questions"),
+ about:TX("I'm KIMYONDABEAT, a music producer and beatmaker passionate about creating unique sounds, melodies, and rhythms. I create beats, instruments, and sample packs designed to inspire creativity and bring musical ideas to life.","Mwen se KIMYONDABEAT, yon pwodiktè mizik ak beatmaker ki pasyone pou kreye son, melodi ak ritm inik. Mwen fè beat, enstriman ak sample pack ki fèt pou enspire kreyativite epi bay ide mizikal yo lavi.","Je suis KIMYONDABEAT, producteur et beatmaker passionné par la création de sons, de mélodies et de rythmes uniques. Je crée des beats, des instruments et des sample packs pensés pour inspirer la créativité et donner vie aux idées musicales."),
+ aboutTag:TX("Made with passion. Built around sound.","Fèt ak pasyon. Bati sou son.","Fait avec passion. Construit autour du son."),
+ follow:TX("Follow","Swiv mwen","Suivez-moi"),rights:TX("© 2026 KIMYONDABEAT. All rights reserved.","© 2026 KIMYONDABEAT. Tout dwa rezève.","© 2026 KIMYONDABEAT. Tous droits réservés."),
+ add:TX("Add to cart","Mete nan panye","Ajouter au panier"),inCart:TX("In cart ✓","Nan panye ✓","Dans le panier ✓"),soon:TX("Coming soon","Ap vini","Bientôt"),
+ cartH:TX("Your cart","Panye w","Votre panier"),empty:TX("Your cart is empty.","Panye w vid.","Votre panier est vide."),remove:TX("Remove","Retire","Retirer"),total:TX("Total","Total","Total"),
+ cartNote:TX("One payment, one download link for everything in your cart.","Yon sèl peman, yon sèl lyen telechajman pou tout sa ki nan panye w.","Un paiement, un lien pour tout votre panier."),
+ payPP:TX("Pay with PayPal","Peye ak PayPal","Payer avec PayPal"),payCard:TX("Pay with debit or credit card","Peye ak kat debi oswa kredi","Payer par carte"),payMc:TX("Pay with MonCash","Peye ak MonCash","Payer avec MonCash"),
+ listen:TX("Listen to the loops","Tande loop yo","Écoutez les boucles"),
+ ctH:TX("How may I assist you?","Kijan m ka ede w?","Comment puis-je vous aider ?"),ctName:TX("Name","Non","Nom"),ctNameP:TX("Your name","Non ou","Votre nom"),ctEmail:TX("Email","Imèl","E-mail"),
+ ctSubj:TX("Subject","Sijè","Sujet"),ctS1:TX("Services","Sèvis","Services"),ctS2:TX("Orders and payments","Lòd ak peman","Commandes et paiements"),ctS3:TX("Support","Sipò","Assistance"),ctS4:TX("Other","Lòt","Autre"),
+ ctMsg:TX("Message","Mesaj","Message"),ctMsgP:TX("Tell me what you need","Di m sa w bezwen","Dites-moi ce dont vous avez besoin"),ctSend:TX("Send","Voye","Envoyer"),
+ dcH:TX("Join the community","Antre nan kominote a","Rejoignez la communauté"),dcP:TX("A place for beatmakers on Discord.","Yon kote pou beatmaker yo sou Discord.","Un espace pour les beatmakers sur Discord."),
+ dc1:TX("Collaborate","Kolabore","Collaborer"),dc2:TX("Chat","Chat","Discuter"),dc3:TX("Share ideas","Pataje ide","Partager des idées"),dc4:TX("Meet other beatmakers","Kontre lòt beatmaker","Rencontrer d'autres beatmakers"),dc5:TX("Get free stuff","Resevwa bagay gratis","Des cadeaux gratuits"),
+ dcJ:TX("Join on Discord","Antre sou Discord","Rejoindre sur Discord"),
+ ccH:TX("Questions or a project in mind?","Ou gen yon kesyon oswa yon pwojè?","Une question ou un projet ?"),ccP:TX("Orders, support, services or a collab: send me a message.","Lòd, sipò, sèvis oswa yon kolabo: voye yon mesaj ban mwen.","Commandes, assistance, services ou collab : écrivez-moi."),ccB:TX("Contact","Kontak","Contact"),
+ ctIntro:TX("Questions about an order, a service or a collab? Write to me and I'll answer by email.","Ou gen yon kesyon sou yon lòd, yon sèvis oswa yon kolabo? Ekri m, m ap reponn ou pa imèl.","Une question sur une commande, un service ou une collab ? Écrivez-moi, je réponds par e-mail."),
+ ctI1:TX("Answer by email","Repons pa imèl","Réponse par e-mail"),ctI2:TX("English, Kreyòl or Français","Angle, Kreyòl oswa Franse","Anglais, créole ou français"),
+ privL:TX("Privacy Policy","Politik konfidansyalite","Politique de confidentialité"),
+ srchH:TX("Search the store","Chèche nan boutik la","Rechercher"),noRes:TX("Nothing found.","Pa jwenn anyen.","Aucun résultat.")
+};
+const SLIDES=[["kerv-home.jpg","Home"],["kerv-editor.jpg","Sound library"],["kerv-mix.jpg","Quick Mix"],["kerv-layer.jpg","Layer"],["kerv-kits.jpg","5 kits"],["kerv-expansions.jpg","Expansions"],["kerv-green.jpg","Black & Green"],["kerv-orange.jpg","Grey & Orange"],["kerv-cream.jpg","Cream & Cherry"]];
+const ROWS=[
+ {img:"kerv-editor.jpg",h:TX("A library of real Kompa sounds","Yon bibliyotèk vrè son Kompa","Une bibliothèque de vrais sons Kompa"),p:TX("Every sound comes from real Kompa sessions. Pick one, hear it right away, and put it on the pad you want.","Chak son soti nan vrè sesyon Kompa. Chwazi youn, tande l touswit, epi mete l sou pad ou vle a.","Chaque son vient de vraies sessions Kompa. Choisissez-en un, écoutez-le tout de suite et placez-le sur le pad de votre choix."),
+  li:[TX("12 categories, from kick to FX","12 kategori, depi kick rive FX","12 catégories, du kick aux FX"),TX("Pitch, envelope, reverb, delay and filter on every pad","Pitch, anvlòp, reverb, delay ak filtè sou chak pad","Pitch, enveloppe, reverb, delay et filtre sur chaque pad"),TX("Pads play MIDI notes C5 to D#6","Pad yo jwe nòt MIDI C5 rive D#6","Pads sur les notes MIDI C5 à D#6")]},
+ {img:"kerv-mix.jpg",h:TX("Quick Mix","Quick Mix","Quick Mix"),p:TX("Mix your drums without leaving the plugin.","Melanje tanbou w yo san w pa soti nan plugin nan.","Mixez vos batteries sans quitter le plugin."),li:[TX("16 faders, mute and solo","16 fader, mute ak solo","16 faders, mute et solo"),TX("3-band EQ, compressor and saturation","EQ 3 bann, konpresè ak saturasyon","EQ 3 bandes, compresseur et saturation")]},
+ {img:"kerv-layer.jpg",h:TX("Layer","Layer","Layer"),p:TX("Stack a second sound on any pad for a fuller hit, with blend, pitch and offset.","Mete yon dezyèm son sou nenpòt pad pou yon kou ki pi plen, ak blend, pitch ak offset.","Superposez un deuxième son sur un pad, avec blend, pitch et décalage."),li:[]},
+ {img:"kerv-home.jpg",colours:1,h:TX("Your colours","Koulè pa w","Vos couleurs"),p:TX("Pick the look of KERV in Settings.","Chwazi koulè KERV nan Settings.","Choisissez l'apparence de KERV dans Settings."),li:[]}
+];
+const THEMES=[["KERV Purple","#8B5CF6","kerv-home.jpg"],["Black & Green","#22C55E","kerv-green.jpg"],["Grey & Orange","#F97316","kerv-orange.jpg"],["Cream & Cherry","#B5122E","kerv-cream.jpg"]];
+const HOW=[[TX("Buy an expansion","Achte yon expansion","Achetez une expansion"),TX("Pay with PayPal, card or MonCash.","Peye ak PayPal, kat oswa MonCash.","Payez avec PayPal, carte ou MonCash.")],[TX("Get the .kervx file","Resevwa fichye .kervx la","Recevez le fichier .kervx"),TX("The download link comes by email.","Lyen an vini pa imèl.","Le lien arrive par e-mail.")],[TX("Click IMPORT in KERV","Klike IMPORT nan KERV","Cliquez sur IMPORT dans KERV"),TX("Editor → Expansions → IMPORT. Its kit loads by itself.","Editor → Expansions → IMPORT. Kit li chaje poukont li.","Editor → Expansions → IMPORT. Son kit se charge tout seul.")]];
+const REQ=[[TX("Windows","Windows","Windows"),TX("Windows 10 or 11, 64-bit · VST3 + standalone app","Windows 10 oswa 11, 64-bit · VST3 + aplikasyon apa","Windows 10 ou 11, 64 bits · VST3 + application")],[TX("Mac","Mac","Mac"),TX("macOS 10.13+, Apple Silicon and Intel · AU + VST3 + standalone","macOS 10.13+, Apple Silicon ak Intel · AU + VST3 + aplikasyon apa","macOS 10.13+, Apple Silicon et Intel · AU + VST3 + application")],[TX("DAWs","DAW","DAW"),TX("FL Studio, Ableton Live, Logic Pro, GarageBand, Studio One, Cubase, Reaper and any VST3 or AU host","FL Studio, Ableton Live, Logic Pro, GarageBand, Studio One, Cubase, Reaper ak nenpòt DAW VST3 oswa AU","FL Studio, Ableton Live, Logic Pro, GarageBand, Studio One, Cubase, Reaper et tout hôte VST3 ou AU")],[TX("Pro Tools","Pro Tools","Pro Tools"),TX("Not supported in this version (no AAX)","Pa sipòte nan vèsyon sa a (pa gen AAX)","Non pris en charge (pas d'AAX)")]];
+const FAQ=[
+ [TX("How do I get my files after paying?","Kijan m ap resevwa fichye yo apre m fin peye?","Comment je reçois mes fichiers ?"),TX("With PayPal or card, enter your email right after paying and the link is sent to you. With MonCash, send the amount, enter the transaction number and your email; the link comes once the payment is checked. The link works any time.","Ak PayPal oswa kat, antre imèl ou touswit apre w fin peye epi lyen an voye ba ou. Ak MonCash, voye montan an, antre nimewo tranzaksyon an ak imèl ou; lyen an vini apre peman an fin verifye. Lyen an mache nenpòt lè.","Avec PayPal ou carte, entrez votre e-mail juste après le paiement. Avec MonCash, envoyez le montant puis le numéro de transaction et votre e-mail ; le lien arrive après vérification. Le lien est valable à vie.")],
+ [TX("Can I buy several products at once?","Èske m ka achte plizyè pwodwi ansanm?","Plusieurs produits à la fois ?"),TX("Yes. Add them to the cart and pay once. You get one link for everything.","Wi. Mete yo nan panye a epi peye yon sèl fwa. W ap resevwa yon sèl lyen pou tout.","Oui. Ajoutez-les au panier et payez une fois. Un seul lien pour tout.")],
+ [TX("Windows says “Windows protected your PC”.","Windows di “Windows protected your PC”.","Windows affiche « Windows a protégé votre PC »."),TX("Click More info, then Run anyway. If the installer shows an error, use the no-admin installer on the download page.","Klike More info, apre sa Run anyway. Si enstalatè a bay erè, pran enstalatè no-admin nan sou paj telechajman an.","Cliquez sur Informations complémentaires, puis Exécuter quand même. En cas d'erreur, prenez l'installateur no-admin.")],
+ [TX("My Mac blocks the installer.","Mac mwen bloke enstalatè a.","Mon Mac bloque l'installateur."),TX("Open System Settings → Privacy & Security and click Open Anyway. The install guide shows each step.","Louvri System Settings → Privacy & Security epi klike Open Anyway. Gid enstalasyon an montre chak etap.","Ouvrez Réglages Système → Confidentialité et sécurité, puis Ouvrir quand même.")],
+ [TX("How do expansions work?","Kijan expansions yo mache?","Comment fonctionnent les expansions ?"),TX("You get a .kervx file. In KERV: Editor → Expansions → IMPORT. Its kit loads by itself and OPEN shows all its sounds.","Ou resevwa yon fichye .kervx. Nan KERV: Editor → Expansions → IMPORT. Kit li chaje poukont li epi OPEN montre tout son li yo.","Vous recevez un fichier .kervx. Dans KERV : Editor → Expansions → IMPORT. Son kit se charge et OPEN montre ses sons.")]
+];
+let lang="en";try{const s=localStorage.getItem("kb_lang");if(s&&UI.add[s])lang=s}catch(e){}
+const L=o=>o[lang]||o.en,t=k=>L(UI[k]),$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd=n=>"$"+n.toFixed(2),htg=n=>n.toLocaleString("fr-FR").replace(/ | /g," ")+" HTG";
+const KLG='<svg aria-hidden="true"><use href="#klogo"/></svg>';
+/* cover art drawn in CSS: background per product */
+const COVERS={
+ kerv:'background:url(kerv-cover.jpg?v=3) center/cover,#060508;',
+ kervBig:'background:url(kerv-cover-big.jpg?v=3) center/cover,#060508;',
+ newera:'background:url(newera-cover.jpg) center/cover,#060508;',
+ neweraBig:'background:url(newera-cover-big.jpg) center/cover,#060508;',
+ djazz:'background:url(djazz-cover.jpg) center/cover,#060606;',
+ djazzBig:'background:url(djazz-cover-big.jpg) center/cover,#060606;',
+ obsession:'background:url(obsession-cover.jpg) center/cover,#080405;',
+ obsessionBig:'background:url(obsession-cover-big.jpg) center/cover,#080405;',
+ industry:'background:url(industry-cover.jpg) center/cover,#070605;',
+ industryBig:'background:url(industry-cover-big.jpg) center/cover,#070605;',
+ era:'background:radial-gradient(circle at 70% 30%,#A3E63555,#00000000 55%),linear-gradient(160deg,#16210A,#070A04);',
+ synth:'background:repeating-linear-gradient(90deg,#00000000 0 22px,#ffffff10 22px 24px),radial-gradient(circle at 30% 80%,#F0ABFC55,#00000000 55%),linear-gradient(160deg,#2A0F33,#0B0613);'
+};
+let cart=[];try{cart=JSON.parse(localStorage.getItem("kb_cart")||"[]").filter(k=>PRODUCTS[k]&&PRODUCTS[k].buy)}catch(e){}
+const saveCart=()=>{try{localStorage.setItem("kb_cart",JSON.stringify(cart))}catch(e){}};
+const cov=(p,big)=>`<div class="cover"><div class="bg" style="${(big&&COVERS[p.cover+"Big"])||COVERS[p.cover]}"></div>${p.art?"":`<div class="lg">${KLG}KIMYONDABEAT</div><div class="nm">${esc(p.t1)}<small>${esc(p.t2)}</small></div>`}</div>`;
+function card(k){const p=PRODUCTS[k];
+ const act=p.buy||p.usd?`<span class="go">${t("view")} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`:`<span class="soon">${t("soon")}</span>`;
+ return `<a class="pc" href="#${k}">${cov(p)}
+ <div class="pb"><span class="ty">${L(p.ty)}</span><h3>${esc(p.full||p.name)}</h3><p>${L(p.d)}</p><div class="pf">${act}</div></div></a>`}
+function productPage(k){const p=PRODUCTS[k];
+ const buy=p.buy?`<div class="pprice">${usd(p.usd)}</div><button class="btn" type="button" data-add="${k}">${cart.includes(k)?t("inCart"):t("add")}</button>`:`<span class="soon">${t("soon")}</span>`;
+ return `<a class="va" href="#home" style="margin-bottom:22px">← ${t("back")}</a><div class="pg"><div class="pc big">${cov(p,1)}</div>
+ <div><span class="ty">${L(p.ty)}</span><h1>${esc(p.full||p.name)}</h1><p class="sub">${L(p.d)}</p>${p.li?`<ul class="pli">${p.li.map(x=>`<li>${L(x)}</li>`).join("")}</ul>`:""}<div class="pbuy">${buy}</div></div></div>${p.demo?`<h2 class="demoh">${p.listenT?L(p.listenT):t("listen")}</h2><div class="demo">${p.demo.map(d=>`<div class="wv" data-demo="audio/${k}_${String(d[2]).padStart(2,"0")}.mp3"><button type="button" class="wp" aria-label="Play ${esc(d[0])}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-pause" d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg></button><div class="wf">${d[3].map(h=>`<i style="height:${h}%"></i>`).join("")}</div><p>${esc(d[0])} - ${typeof d[1]=="number"?d[1]+" BPM":esc(d[1])}</p></div>`).join("")}</div>`:""}`}
+const LOGO={
+ paypal:'<svg viewBox="0 0 120 32" height="26" aria-hidden="true"><text x="0" y="24" font-family="Verdana,Arial,sans-serif" font-weight="700" font-style="italic" font-size="25" fill="#003087">Pay<tspan fill="#009CDE">Pal</tspan></text></svg>',
+ card:'<svg viewBox="0 0 150 32" height="26" aria-hidden="true"><rect x="1" y="4" width="34" height="24" rx="4" fill="none" stroke="#1A1F71" stroke-width="2.5"/><rect x="1" y="10" width="34" height="5" fill="#1A1F71"/><text x="44" y="24" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="22" fill="#1A1F71">VISA</text><circle cx="116" cy="16" r="11" fill="#EB001B"/><circle cx="132" cy="16" r="11" fill="#F79E1B" fill-opacity=".9"/></svg>',
+ moncash:'<svg viewBox="0 0 150 32" height="26" aria-hidden="true"><path d="M2 3 L30 16 L2 29 Z" fill="#E30613"/><text x="38" y="24" font-family="Arial,sans-serif" font-weight="900" font-size="22" fill="#E30613">MON</text><text x="94" y="24" font-family="Arial,sans-serif" font-weight="800" font-size="22" fill="#8A8A8A">Cash</text></svg>'
+};
+function payBtns(items){const q="?items="+items.join(",");
+ return `<a class="pay pp" href="${esc(CONFIG.pay)}/paypal${q}" aria-label="${t("payPP")}">${LOGO.paypal}</a><a class="pay" href="${esc(CONFIG.pay)}/card${q}" aria-label="${t("payCard")}">${LOGO.card}</a><a class="pay" href="${esc(CONFIG.pay)}/pay${q}" aria-label="${t("payMc")}">${LOGO.moncash}</a>`}
+function drawCart(){
+ $("#cartn").textContent=cart.length;
+ const P=cart.map(k=>[k,PRODUCTS[k]]);
+ $("#items").innerHTML=P.length?P.map(([k,p])=>`<div class="it"><b>${esc(p.full||p.name)}</b><span>${usd(p.usd)}</span><button type="button" data-rm="${k}">${t("remove")}</button></div>`).join(""):`<p class="empty">${t("empty")}</p>`;
+ $("#cartfoot").innerHTML=P.length?`<div class="tot"><span>${t("total")}</span><b>${usd(P.reduce((a,[,p])=>a+p.usd,0))}</b></div><p class="note" style="margin:6px 0 0">${t("pay")}</p><div class="dpay">${payBtns(cart)}</div>`:"";
+ document.querySelectorAll(".pbuy [data-add]").forEach(b=>b.textContent=cart.includes(b.dataset.add)?t("inCart"):t("add"));
+}
+let theme=0;
+function render(){
+ document.documentElement.lang=lang;$("#lang").value=lang;
+ document.querySelectorAll("[data-k]").forEach(e=>{e.textContent=t(e.dataset.k)});
+ document.querySelectorAll("[data-ph]").forEach(e=>{e.placeholder=t(e.dataset.ph)});
+ $("#dcbtn").innerHTML=CONFIG.discord?`<a class="btn" href="${esc(CONFIG.discord)}" target="_blank" rel="noopener">${t("dcJ")}</a>`:`<span class="soon">${t("soon")}</span>`;
+ document.querySelectorAll(".pk").forEach(e=>e.textContent=usd(PRODUCTS.kerv.usd));
+ $("#featGrid").innerHTML=Object.keys(PRODUCTS).filter(k=>PRODUCTS[k].feat).map(card).join("");
+ $("#shopInst").innerHTML=Object.keys(PRODUCTS).filter(k=>PRODUCTS[k].type==="inst").map(card).join("");
+ $("#shopSound").innerHTML=Object.keys(PRODUCTS).filter(k=>PRODUCTS[k].type==="sound").map(card).join("");
+ $("#shopPack").innerHTML=Object.keys(PRODUCTS).filter(k=>PRODUCTS[k].type==="pack").map(card).join("");
+ if($("#rows"))$("#rows").innerHTML=ROWS.map(r=>`<div class="row"><div class="rp"><div class="frame"><img ${r.colours?'id="themeimg"':""} src="${r.colours?THEMES[theme][2]:r.img}" alt="" width="1200" height="782" loading="lazy"></div></div><div class="rt"><h3>${L(r.h)}</h3><p>${L(r.p)}</p>${r.li.length?`<ul>${r.li.map(x=>`<li>${L(x)}</li>`).join("")}</ul>`:""}${r.colours?`<div class="swatch">${THEMES.map((c,i)=>`<button type="button" data-theme-i="${i}" aria-pressed="${i===theme}"><i style="background:${c[1]}"></i>${c[0]}</button>`).join("")}</div>`:""}</div></div>`).join("");
+ const soc=CONFIG.social.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${s.n}</a>`:`<span>${s.n}</span>`);
+ if(CONFIG.whatsapp)soc.push(`<a href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>`);
+ $("#soc").innerHTML=soc.join("");
+ const IC={Instagram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
+  YouTube:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .4-3.8 31 31 0 0 0-.4-3.8zM10 15V9l5.2 3z"/></svg>',
+  TikTok:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2h-3.3v13.2a2.9 2.9 0 1 1-2-2.8V9.1a6.2 6.2 0 1 0 5.3 6.1V8.6a7.9 7.9 0 0 0 4.6 1.5V6.8a4.6 4.6 0 0 1-4.6-4.8z"/></svg>',
+  X:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
+  WhatsApp:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.4-.9-2.9-1.2-4.7-4.1-4.8-4.3-.1-.2-1.2-1.5-1.2-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.5.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2 1.2.3.1.4.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.4.2.5.3.1.1.1.7-.1 1.3z"/></svg>'};
+ const fs=CONFIG.social.map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${s.n}">${IC[s.n]||""}${s.n}</a>`:`<span>${IC[s.n]||""}${s.n}</span>`);
+ if(CONFIG.whatsapp)fs.push(`<a href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">${IC.WhatsApp}WhatsApp</a>`);
+ $("#fsoc").innerHTML=fs.join("");
+ drawCart();
+ if(PRODUCTS[location.hash.slice(1)])$("#productIn").innerHTML=productPage(location.hash.slice(1));
+}
+/* hero slideshow */
+$("#slides").innerHTML=SLIDES.map((s,i)=>`<img src="${s[0]}" alt="KERV ${esc(s[1])}" width="1200" height="782" ${i?'loading="lazy"':""} class="${i?"":"on"}">`).join("");
+$("#dots").innerHTML=SLIDES.map((s,i)=>`<button type="button" data-slide="${i}" aria-label="${esc(s[1])}" class="${i?"":"on"}"><i></i></button>`).join("");
+let sl=0,timer=null;
+function show(i){sl=(i+SLIDES.length)%SLIDES.length;document.querySelectorAll("#slides img").forEach((im,j)=>im.classList.toggle("on",j===sl));document.querySelectorAll("#dots button").forEach((b,j)=>b.classList.toggle("on",j===sl));$("#slcap").textContent=SLIDES[sl][1]}
+const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function auto(){clearInterval(timer);if(!reduce)timer=setInterval(()=>show(sl+1),3500)}
+auto();
+/* modals */
+function openCart(on){$("#drawer").classList.toggle("on",on);$("#ov").classList.toggle("on",on);$("#drawer").setAttribute("aria-hidden",String(!on))}
+function closeAll(){openCart(false);["#vid","#search"].forEach(s=>$(s).classList.remove("on"));try{$("#video").pause()}catch(e){}}
+function search(){const q=$("#q").value.trim().toLowerCase();const hits=Object.entries(PRODUCTS).filter(([k,p])=>!q||(p.full||p.name).toLowerCase().includes(q)||L(p.d).toLowerCase().includes(q));
+ $("#res").innerHTML=hits.length?hits.map(([k,p])=>`<a href="#${k}" data-close><b>${esc(p.full||p.name)}</b><span>${p.buy?"":t("soon")}</span></a>`).join(""):`<p class="empty">${t("noRes")}</p>`}
+document.addEventListener("click",e=>{
+ const a=e.target.closest("[data-add]");
+ if(a){const k=a.dataset.add;if(PRODUCTS[k].buy&&!cart.includes(k)){cart.push(k);saveCart()}drawCart();openCart(true);return}
+ const r=e.target.closest("[data-rm]");if(r){cart=cart.filter(k=>k!==r.dataset.rm);saveCart();drawCart();return}
+ const dm=e.target.closest("[data-demo]");if(dm){playDemo(dm,e);return}
+ const d=e.target.closest("[data-slide]");if(d){show(+d.dataset.slide);auto();return}
+ if(e.target.closest("#cartopen")){openCart(true);return}
+ if(e.target.closest("#vidopen")){$("#vid").classList.add("on");try{$("#video").play()}catch(_){}return}
+ if(e.target.closest("#searchopen")){$("#search").classList.add("on");search();$("#q").focus();return}
+ if(e.target.closest("[data-close]")||e.target.id==="ov"||e.target.classList.contains("modal")){closeAll();return}
+ const b=e.target.closest("[data-theme-i]");if(b){theme=+b.dataset.themeI;$("#themeimg").src=THEMES[theme][2];document.querySelectorAll("[data-theme-i]").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.themeI===theme)))}
+});
+const demoA=new Audio();demoA.preload="none";let demoB=null;
+function demoBars(w,f){if(!w)return;const bs=w.querySelectorAll(".wf i"),n=Math.round(f*bs.length);bs.forEach((b,i)=>b.classList.toggle("p",i<n))}
+function playDemo(w,e){const wf=e&&e.target.closest(".wf");
+ if(demoB===w&&!demoA.paused&&!wf){demoA.pause();return}
+ if(demoB!==w){if(demoB){demoB.classList.remove("on");demoBars(demoB,0)}demoB=w;demoA.src=w.dataset.demo}
+ const go=()=>{if(wf){const r=wf.getBoundingClientRect();demoA.currentTime=Math.max(0,Math.min(.999,(e.clientX-r.left)/r.width))*(demoA.duration||9)}demoA.play().catch(()=>{})};
+ if(wf&&!demoA.duration){demoA.addEventListener("loadedmetadata",go,{once:true});demoA.load()}else go()}
+demoA.addEventListener("pause",()=>demoB&&demoB.classList.remove("on"));demoA.addEventListener("play",()=>demoB&&demoB.classList.add("on"));
+demoA.addEventListener("timeupdate",()=>demoBars(demoB,demoA.currentTime/(demoA.duration||9)));
+demoA.addEventListener("ended",()=>{demoB&&demoB.classList.remove("on");demoBars(demoB,0)});
+window.addEventListener("hashchange",()=>{try{demoA.pause()}catch(e){}});
+/* contact: the page runs in a sandbox that blocks form posts, so the message goes as a link the browser follows */
+$("#cform").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
+ if(!f.reportValidity())return;
+ const q=new URLSearchParams(new FormData(f));const a=document.createElement("a");a.href=CONFIG.pay+"/contact?"+q.toString();document.body.appendChild(a);a.click();a.remove()});
+$("#q").addEventListener("input",search);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+$("#lang").addEventListener("change",e=>{lang=e.target.value;try{localStorage.setItem("kb_lang",lang)}catch(_){}render()});
+/* pages: #home (hero + featured), #instruments, #sounds, #samples, #about */
+const VIEWS=["home","instruments","sounds","samples","about","contact","privacy"];
+function route(){const h=location.hash.slice(1);
+ if(PRODUCTS[h]){document.body.dataset.v="product";$("#productIn").innerHTML=productPage(h);document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("show",el.dataset.view==="product"));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+(PRODUCTS[h].type==="inst"?"instruments":PRODUCTS[h].type==="sound"?"sounds":"samples")));window.scrollTo(0,0);return}
+ const v=VIEWS.includes(h)?h:"home";document.body.dataset.v=v;
+ document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("show",el.dataset.view===v));
+ document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
+ window.scrollTo(0,0)}
+window.addEventListener("hashchange",route);
+route();
+render();
+}
+</script>
+</body>
+</html>
